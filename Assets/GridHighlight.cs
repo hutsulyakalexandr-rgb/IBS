@@ -33,10 +33,12 @@ public class GridHighlight : MonoBehaviour
             transform.position = new Vector3(worldPosition.x, 0.02f, worldPosition.z);
 
             // Checks whatever position is inside grid or not
-            if (gridManager.IsValidGridPosition(GridPosition.x, GridPosition.y))
-                SetHightlightColor(Color.green);
-            else
+            if (!gridManager.IsValidGridPosition(GridPosition.x, GridPosition.y)) // If position is outside grid
                 SetHightlightColor(Color.red);
+            else if (gridManager.IsBlocked(GridPosition.x, GridPosition.y))       // If position is blocked
+                SetHightlightColor(Color.red);
+            else
+                SetHightlightColor(Color.green);
 
             currentGridPosition = GridPosition;
         }
@@ -47,9 +49,13 @@ public class GridHighlight : MonoBehaviour
     {
         // Debug.Log("Selected tile: " + currentGritPosition);
 
-        if (gridManager.IsValidGridPosition(currentGridPosition.x, currentGridPosition.y))
-            player.MoveToGridPosition(currentGridPosition);
+        if (!gridManager.IsValidGridPosition(currentGridPosition.x, currentGridPosition.y))
+            return;
+        if (gridManager.IsBlocked(currentGridPosition.x, currentGridPosition.y))
+            return;
 
+
+        player.MoveToGridPosition(currentGridPosition);
 
     }
 

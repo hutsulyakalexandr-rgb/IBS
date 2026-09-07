@@ -8,6 +8,19 @@ public class GridManager : MonoBehaviour
     // 1 Unity unit/meter
     public float cellsize = 1f;
 
+    private bool[,] blockedcells;
+
+    private void Start()
+    {
+        blockedcells = new bool[width, height];
+
+        // Testing block
+        SetBlocked(4, 4, true);
+        SetBlocked(4, 5, true);
+        SetBlocked(4, 6, true);
+        SetBlocked(5, 6, true);
+    }
+
     // Does the translation of coordinates from grid to world
     public Vector3 GridToWorld(int x, int y)
     {
@@ -51,6 +64,23 @@ public class GridManager : MonoBehaviour
     public bool IsValidGridPosition(int x, int y)
     {
         return x >= 0 && x < width && y >= 0 && y < height;
+    }
+
+    public bool IsBlocked(int x, int y)
+    {
+        // Checks whatever is even inside the grid before anything else
+        if (!IsValidGridPosition(x, y))
+            return true;
+
+        return blockedcells[x, y];
+    }
+
+    public void SetBlocked(int x, int y, bool blocked)
+    {
+        if (!IsValidGridPosition(x, y))
+            return;
+
+        blockedcells[x, y] = blocked;
     }
 
 }
