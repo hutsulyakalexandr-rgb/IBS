@@ -28,19 +28,35 @@ public class GridHighlight : MonoBehaviour
 
         if (Physics.Raycast(ray, out RaycastHit hit))
         {
-            currentGridPosition = gridManager.WorldToGrid(hit.point);
-
-            Vector3 worldPosition = gridManager.GridToWorld(currentGridPosition.x, currentGridPosition.y);
-
+            Vector2Int GridPosition = gridManager.WorldToGrid(hit.point);
+            Vector3 worldPosition = gridManager.GridToWorld(GridPosition.x, GridPosition.y);
             transform.position = new Vector3(worldPosition.x, 0.02f, worldPosition.z);
-        }
 
+            // Checks whatever position is inside grid or not
+            if (gridManager.IsValidGridPosition(GridPosition.x, GridPosition.y))
+                SetHightlightColor(Color.green);
+            else
+                SetHightlightColor(Color.red);
+
+            currentGridPosition = GridPosition;
+        }
     }
 
+    // What happens when you select the tile
     private void SelectTile()
     {
         // Debug.Log("Selected tile: " + currentGritPosition);
-        player.MoveToGridPosition(currentGridPosition);
+
+        if (gridManager.IsValidGridPosition(currentGridPosition.x, currentGridPosition.y))
+            player.MoveToGridPosition(currentGridPosition);
+
+
+    }
+
+    private void SetHightlightColor(Color color)
+    {
+        Renderer renderer = GetComponent<Renderer>();
+        renderer.material.color = color;
     }
 
 }

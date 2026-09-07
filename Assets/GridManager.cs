@@ -47,4 +47,10 @@ public class GridManager : MonoBehaviour
         }
     }
 
+    // Return true if position is inside grid's bounds
+    public bool IsValidGridPosition(int x, int y)
+    {
+        return x >= 0 && x < width && y >= 0 && y < height;
+    }
+
 }

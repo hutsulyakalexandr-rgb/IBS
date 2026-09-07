@@ -37,7 +37,7 @@ public class GridPlayer : MonoBehaviour
 
         targetWorldPosition = gridManager.GridToWorld(gridX, gridY);
 
-        // Heeps the player current height
+        // Keeps the player current height
         targetWorldPosition.y = transform.position.y;
 
         isMoving = true;
