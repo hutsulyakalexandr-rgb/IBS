@@ -10,15 +10,10 @@ public class GridManager : MonoBehaviour
 
     private bool[,] blockedcells;
 
-    private void Start()
+    // Awake go before start
+    private void Awake()
     {
         blockedcells = new bool[width, height];
-
-        // Testing block
-        SetBlocked(4, 4, true);
-        SetBlocked(4, 5, true);
-        SetBlocked(4, 6, true);
-        SetBlocked(5, 6, true);
     }
 
     // Does the translation of coordinates from grid to world
