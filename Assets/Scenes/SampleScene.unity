@@ -152,8 +152,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GridObstacle
   gridManager: {fileID: 1931894531}
-  gridX: 1
-  gridY: 0
+  gridX: 5
+  gridY: 5
 --- !u!65 &37194916
 BoxCollider:
   m_ObjectHideFlags: 0

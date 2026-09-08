@@ -8,12 +8,17 @@ public class GridManager : MonoBehaviour
     // 1 Unity unit/meter
     public float cellsize = 1f;
 
-    private bool[,] blockedcells;
+    private GridCell[,] cells;
 
     // Awake go before start
     private void Awake()
     {
-        blockedcells = new bool[width, height];
+        cells = new GridCell[width, height];
+
+        // Pupulates the grid with cells
+        for (int x = 0; x < width; x++)
+            for (int y = 0; y < height; y++)
+                cells[x, y] = new GridCell();
     }
 
     // Does the translation of coordinates from grid to world
@@ -61,21 +66,21 @@ public class GridManager : MonoBehaviour
         return x >= 0 && x < width && y >= 0 && y < height;
     }
 
-    public bool IsBlocked(int x, int y)
+    public bool IsWalkable(int x, int y)
     {
         // Checks whatever is even inside the grid before anything else
         if (!IsValidGridPosition(x, y))
-            return true;
+            return false;
 
-        return blockedcells[x, y];
+        return cells[x, y].walkable;
     }
 
-    public void SetBlocked(int x, int y, bool blocked)
+    public void SetWalkable(int x, int y, bool walkable)
     {
         if (!IsValidGridPosition(x, y))
             return;
 
-        blockedcells[x, y] = blocked;
+        cells[x, y].walkable = walkable;
     }
 
 }

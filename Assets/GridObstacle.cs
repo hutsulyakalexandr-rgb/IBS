@@ -11,7 +11,7 @@ public class GridObstacle : MonoBehaviour
 
     private void Start()
     {
-        gridManager.SetBlocked(gridX, gridY, true);
+        gridManager.SetWalkable(gridX, gridY, false);
 
         Vector3 worldPosition = gridManager.GridToWorld(gridX, gridY);
 

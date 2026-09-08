@@ -35,7 +35,7 @@ public class GridHighlight : MonoBehaviour
             // Checks whatever position is inside grid or not
             if (!gridManager.IsValidGridPosition(GridPosition.x, GridPosition.y)) // If position is outside grid
                 SetHightlightColor(Color.red);
-            else if (gridManager.IsBlocked(GridPosition.x, GridPosition.y))       // If position is blocked
+            else if (!gridManager.IsWalkable(GridPosition.x, GridPosition.y))       // If position is blocked
                 SetHightlightColor(Color.red);
             else
                 SetHightlightColor(Color.green);
@@ -51,7 +51,7 @@ public class GridHighlight : MonoBehaviour
 
         if (!gridManager.IsValidGridPosition(currentGridPosition.x, currentGridPosition.y))
             return;
-        if (gridManager.IsBlocked(currentGridPosition.x, currentGridPosition.y))
+        if (!gridManager.IsWalkable(currentGridPosition.x, currentGridPosition.y))
             return;
 
 
