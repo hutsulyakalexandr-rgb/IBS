@@ -13,22 +13,19 @@ public class GridPlayer : MonoBehaviour
     private Vector2Int targetGridPosition;
     private Vector3 targetWorldPosition;
     private List<Vector2Int> path;
+    private Pathfinder pathfinder;
 
     private bool isMoving = false;
 
 
     private void Start()
     {
+        pathfinder = new Pathfinder(gridManager);
+
         targetGridPosition = new Vector2Int(gridX, gridY);
 
         targetWorldPosition = transform.position;
         UpdateWorldPosition();
-
-        // Testing block
-        List<Vector2Int> neighbors = gridManager.GetNeighbors(gridX, gridY);
-        
-        foreach (Vector2Int neighbor in neighbors)
-            Debug.Log("Neighbors: " + neighbor);
     }
 
     private void Update()
@@ -51,13 +48,7 @@ public class GridPlayer : MonoBehaviour
 
     public void MoveToGridPosition(Vector2Int position)
     {
-        path = new List<Vector2Int>();
-
-        // path.Add(position);
-        path.Add(new Vector2Int(gridX + 1, gridY));
-        path.Add(new Vector2Int(gridX + 2, gridY));
-        path.Add(new Vector2Int(gridX + 2, gridY + 1));
-        path.Add(new Vector2Int(gridX + 2, gridY + 1));
+        path = pathfinder.FindPath(new Vector2Int(gridX, gridY), position);
 
         MoveAlongPath();
     }
