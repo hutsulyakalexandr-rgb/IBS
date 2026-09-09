@@ -48,7 +48,8 @@ public class GridHighlight : MonoBehaviour
     private void SelectTile()
     {
         // Debug.Log("Selected tile: " + currentGritPosition);
-
+        if (player.IsMoving())
+            return;
         if (!gridManager.IsValidGridPosition(currentGridPosition.x, currentGridPosition.y))
             return;
         if (!gridManager.IsWalkable(currentGridPosition.x, currentGridPosition.y))

@@ -1,4 +1,5 @@
 using UnityEngine;
+using System.Collections.Generic;
 
 public class GridManager : MonoBehaviour
 {
@@ -83,4 +84,36 @@ public class GridManager : MonoBehaviour
         cells[x, y].walkable = walkable;
     }
 
+    public GridCell GetCell(int x, int y)
+    {
+        if (!IsWalkable(x, y))
+            return null;
+
+        return cells[x, y];
+    }
+
+    // Detects its neighbor tiles
+    public List<Vector2Int> GetNeighbors(int x, int y)
+    {
+        List<Vector2Int> neighbors = new List<Vector2Int>();
+
+        Vector2Int[] directions =    
+        { 
+            new Vector2Int(1, 0),  // Right
+            new Vector2Int(-1, 0), // Left
+            new Vector2Int(0, 1),  // Up
+            new Vector2Int(0, -1)  // Down
+        };
+
+        foreach (Vector2Int direction in directions)
+        {
+            int neighborX = x + direction.x;
+            int neighborY = y + direction.y;
+
+            if (IsWalkable(neighborX, neighborY)) // Make sure only walkable tiles are included
+                neighbors.Add(new Vector2Int(neighborX, neighborY));
+        }
+
+        return neighbors;
+    }
 }

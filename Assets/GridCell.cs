@@ -1,6 +1,5 @@
 using UnityEngine;
 
-
 public class GridCell
 {
     public bool walkable;
