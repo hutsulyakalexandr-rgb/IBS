@@ -22,12 +22,13 @@ public class Pathfinder
 
         openList.Add(startNode);
 
-        // A* Will repeat itself until exhaust all open nodes
+        // A* Will repeat itself until exhaust all open nodes, or finds target
         while (openList.Count > 0)
         {
             PathNode currentNode = openList[0];
 
             // Goes through every node, and pick the first lower cost one
+            // Finds the cheaper fCost node
             foreach (PathNode node in openList)
             {
                 if (node.fCost < currentNode.fCost)
@@ -39,27 +40,12 @@ public class Pathfinder
             closedList.Add(currentNode);
 
             // Ends search if on target
-            if (currentNode.position == target) 
-            {
-                //Debug.Log("Target found!");
-                //return RetracePath(startNode, currentNode);
-
-                // Testing block
-                List<Vector2Int> path = RetracePath(startNode, currentNode);
-
-                Debug.Log("Path:");
-
-                foreach (Vector2Int position in path)
-                {
-                    Debug.Log(position);
-                }
-
-                return path;
-            }
+            if (currentNode.position == target)
+                return RetracePath(startNode, currentNode);
 
             List<Vector2Int> neighbors = gridManager.GetNeighbors(currentNode.position.x, currentNode.position.y);
 
-            // Explore the cost of each node
+            // Explore neighbors
             foreach (Vector2Int neighborPosition in neighbors)
             {
                 bool alreadyClosed = false;
@@ -67,20 +53,38 @@ public class Pathfinder
                 foreach (PathNode closeNode in closedList) // Ignore this node if is already close; skip to next neighbor
                 {
                     if (closeNode.position == neighborPosition)
+                    {
                         alreadyClosed = true;
-                    break;
+                        break;
+                    }
                 }
 
                 if (alreadyClosed) 
                     continue;
 
+                // If already seen this node, ignore any route to it
+                // Prevent duplications in openList
+                int newGCost = currentNode.gCost + 1;
+
+                PathNode existingNode = GetNodeFromList(openList, neighborPosition);
+                
+                if (existingNode != null)
+                {
+                    if (newGCost < existingNode.gCost) // Compare gCost, and updates if it's better
+                    {
+                        existingNode.gCost = newGCost;
+                        existingNode.parent = currentNode;
+                    }
+
+                    continue;
+                }
 
 
                 PathNode neighborNode = new PathNode(neighborPosition);
 
                 neighborNode.parent = currentNode;
 
-                neighborNode.gCost = currentNode.gCost + 1;
+                neighborNode.gCost = newGCost;
                 neighborNode.hCost = CalculateDistance(neighborPosition, target);
 
                 openList.Add(neighborNode);
@@ -99,13 +103,13 @@ public class Pathfinder
     }
 
     // Backtracks the found path by parent
-    private List<Vector2Int> RetracePath(PathNode starNode, PathNode targetNode)
+    private List<Vector2Int> RetracePath(PathNode startNode, PathNode targetNode)
     {
         List<Vector2Int> path = new List<Vector2Int>();
 
         PathNode currentNode = targetNode;
 
-        while (currentNode != starNode)
+        while (currentNode != startNode)
         {
             path.Add(currentNode.position);
             currentNode = currentNode.parent;
@@ -114,5 +118,17 @@ public class Pathfinder
         path.Reverse();
 
         return path;
+    }
+
+    // Returns PathNode if the node is in the list, otherwise null
+    private PathNode GetNodeFromList(List<PathNode> list, Vector2Int position)
+    {
+        foreach (PathNode node in list)
+        {
+            if (node.position == position)
+                return node;
+        }
+
+        return null;
     }
 }
