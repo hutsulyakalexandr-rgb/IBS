@@ -62,10 +62,23 @@ public class Pathfinder
                 if (alreadyClosed) 
                     continue;
 
+     
+                // Caulculates the distance moved from the current node
+                int xDistance = Mathf.Abs(neighborPosition.x - currentNode.position.x);
+                int yDistance = Mathf.Abs(neighborPosition.y - currentNode.position.y);
+
+                // Diagonal movement cost more than straight
+                int moveCost;
+                if (xDistance == 1 && yDistance == 1)
+                    moveCost = 14;
+                else
+                    moveCost = 10;
+
+                int newGCost = currentNode.gCost + moveCost;
+
+
                 // If already seen this node, ignore any route to it
                 // Prevent duplications in openList
-                int newGCost = currentNode.gCost + 1;
-
                 PathNode existingNode = GetNodeFromList(openList, neighborPosition);
                 
                 if (existingNode != null)
@@ -99,7 +112,10 @@ public class Pathfinder
         int xDistance = Mathf.Abs(a.x - b.x);
         int yDistance = Mathf.Abs(a.y - b.y);
 
-        return xDistance + yDistance;
+        int diagonalDistance = Mathf.Min(xDistance, yDistance);
+        int straightDistance = Mathf.Max(xDistance, yDistance) - diagonalDistance;
+
+        return diagonalDistance * 14 + straightDistance * 10;
     }
 
     // Backtracks the found path by parent

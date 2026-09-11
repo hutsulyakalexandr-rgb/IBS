@@ -99,10 +99,14 @@ public class GridManager : MonoBehaviour
 
         Vector2Int[] directions =    
         { 
-            new Vector2Int(1, 0),  // Right
-            new Vector2Int(-1, 0), // Left
-            new Vector2Int(0, 1),  // Up
-            new Vector2Int(0, -1)  // Down
+            new Vector2Int(1, 0),   // Right
+            new Vector2Int(-1, 0),  // Left
+            new Vector2Int(0, 1),   // Up
+            new Vector2Int(0, -1),  // Down
+            new Vector2Int(-1, -1), // Down-left
+            new Vector2Int(-1, 1),  // Up-left
+            new Vector2Int(1, -1),  // Down-right
+            new Vector2Int(1, 1)
         };
 
         foreach (Vector2Int direction in directions)
@@ -110,8 +114,21 @@ public class GridManager : MonoBehaviour
             int neighborX = x + direction.x;
             int neighborY = y + direction.y;
 
-            if (IsWalkable(neighborX, neighborY)) // Make sure only walkable tiles are included
-                neighbors.Add(new Vector2Int(neighborX, neighborY));
+            // Make sure destination is inside the grid and walkable
+            if (!IsValidGridPosition(neighborX, neighborY) || !IsWalkable(neighborX, neighborY))
+                continue;
+
+            // If movement is diagonal: prevents corner cutting
+            if (direction.x != 0 && direction.y != 0)
+            { 
+                bool side1Walkable = IsWalkable(x + direction.x, y);
+                bool side2Walkable = IsWalkable(x, y + direction.y);
+
+                if (!side1Walkable || !side2Walkable)
+                    continue;
+            }
+                
+            neighbors.Add(new Vector2Int(neighborX, neighborY));
         }
 
         return neighbors;
