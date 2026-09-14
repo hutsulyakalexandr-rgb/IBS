@@ -106,7 +106,7 @@ public class Pathfinder
         return new List<Vector2Int>();
     }
 
-    // Manhattan Distance
+    // Modified Manhattan Distance
     private int CalculateDistance(Vector2Int a, Vector2Int b) 
     {
         int xDistance = Mathf.Abs(a.x - b.x);

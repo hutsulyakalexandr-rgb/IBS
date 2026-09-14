@@ -17,6 +17,8 @@ public class GridPlayer : MonoBehaviour
 
     private bool isMoving = false;
 
+    public PathVisualizer pathVisualizer;
+
 
     private void Start()
     {
@@ -49,6 +51,7 @@ public class GridPlayer : MonoBehaviour
     public void MoveToGridPosition(Vector2Int position)
     {
         path = pathfinder.FindPath(new Vector2Int(gridX, gridY), position);
+        pathVisualizer.ShowPath(path);
 
         MoveAlongPath();
     }
