@@ -1,4 +1,5 @@
 using UnityEngine;
+using System.Collections.Generic;
 
 public class GridPlayer : MonoBehaviour
 {
@@ -8,13 +9,24 @@ public class GridPlayer : MonoBehaviour
     public int gridY = 0;
 
     public float moveSpeed = 5f;
+    public int movementPoints = 5;
 
+    private Vector2Int targetGridPosition;
     private Vector3 targetWorldPosition;
+    private List<Vector2Int> path;
+    private Pathfinder pathfinder;
+
     private bool isMoving = false;
+
+    public PathVisualizer pathVisualizer;
 
 
     private void Start()
     {
+        pathfinder = new Pathfinder(gridManager);
+
+        targetGridPosition = new Vector2Int(gridX, gridY);
+
         targetWorldPosition = transform.position;
         UpdateWorldPosition();
     }
@@ -26,21 +38,61 @@ public class GridPlayer : MonoBehaviour
             transform.position = Vector3.MoveTowards(transform.position, targetWorldPosition, moveSpeed * Time.deltaTime);
 
             if (transform.position == targetWorldPosition)
+            {
+                gridX = targetGridPosition.x;
+                gridY = targetGridPosition.y;
+
+                movementPoints--;
+
                 isMoving = false;
+
+                MoveAlongPath();
+            }
         }
     }
 
     public void MoveToGridPosition(Vector2Int position)
     {
-        gridX = position.x;
-        gridY = position.y;
+        path = pathfinder.FindPath(new Vector2Int(gridX, gridY), position);
 
-        targetWorldPosition = gridManager.GridToWorld(gridX, gridY);
+        if (GetPathCost(path) > movementPoints) // if out of movement/action points
+        {
+            Debug.Log("Not enough movement points!");
+            return;
+        }
+
+        pathVisualizer.ShowPath(path);
+
+        MoveAlongPath();
+    }
+
+    // This get the action cost; not A* search cost
+    private int GetPathCost(List<Vector2Int> path)
+    {
+        return path.Count;
+    }
+
+    private void MoveAlongPath()
+    {
+        // If path is/become empty
+        if (path == null || path.Count == 0)
+            return;
+
+        targetGridPosition = path[0];
+
+        targetWorldPosition = gridManager.GridToWorld(targetGridPosition.x, targetGridPosition.y);
 
         // Keeps the player current height
         targetWorldPosition.y = transform.position.y;
 
         isMoving = true;
+
+        path.RemoveAt(0);
+    }
+
+    public bool IsMoving()
+    {
+        return isMoving;
     }
 
     public void UpdateWorldPosition()

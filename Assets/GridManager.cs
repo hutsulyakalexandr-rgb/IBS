@@ -1,4 +1,5 @@
 using UnityEngine;
+using System.Collections.Generic;
 
 public class GridManager : MonoBehaviour
 {
@@ -8,17 +9,17 @@ public class GridManager : MonoBehaviour
     // 1 Unity unit/meter
     public float cellsize = 1f;
 
-    private bool[,] blockedcells;
+    private GridCell[,] cells;
 
-    private void Start()
+    // Awake go before start
+    private void Awake()
     {
-        blockedcells = new bool[width, height];
+        cells = new GridCell[width, height];
 
-        // Testing block
-        SetBlocked(4, 4, true);
-        SetBlocked(4, 5, true);
-        SetBlocked(4, 6, true);
-        SetBlocked(5, 6, true);
+        // Pupulates the grid with cells
+        for (int x = 0; x < width; x++)
+            for (int y = 0; y < height; y++)
+                cells[x, y] = new GridCell();
     }
 
     // Does the translation of coordinates from grid to world
@@ -66,21 +67,70 @@ public class GridManager : MonoBehaviour
         return x >= 0 && x < width && y >= 0 && y < height;
     }
 
-    public bool IsBlocked(int x, int y)
+    public bool IsWalkable(int x, int y)
     {
         // Checks whatever is even inside the grid before anything else
         if (!IsValidGridPosition(x, y))
-            return true;
+            return false;
 
-        return blockedcells[x, y];
+        return cells[x, y].walkable;
     }
 
-    public void SetBlocked(int x, int y, bool blocked)
+    public void SetWalkable(int x, int y, bool walkable)
     {
         if (!IsValidGridPosition(x, y))
             return;
 
-        blockedcells[x, y] = blocked;
+        cells[x, y].walkable = walkable;
     }
 
+    public GridCell GetCell(int x, int y)
+    {
+        if (!IsWalkable(x, y))
+            return null;
+
+        return cells[x, y];
+    }
+
+    // Detects its neighbor tiles
+    public List<Vector2Int> GetNeighbors(int x, int y)
+    {
+        List<Vector2Int> neighbors = new List<Vector2Int>();
+
+        Vector2Int[] directions =    
+        { 
+            new Vector2Int(1, 0),   // Right
+            new Vector2Int(-1, 0),  // Left
+            new Vector2Int(0, 1),   // Up
+            new Vector2Int(0, -1),  // Down
+            new Vector2Int(-1, -1), // Down-left
+            new Vector2Int(-1, 1),  // Up-left
+            new Vector2Int(1, -1),  // Down-right
+            new Vector2Int(1, 1)
+        };
+
+        foreach (Vector2Int direction in directions)
+        {
+            int neighborX = x + direction.x;
+            int neighborY = y + direction.y;
+
+            // Make sure destination is inside the grid and walkable
+            if (!IsValidGridPosition(neighborX, neighborY) || !IsWalkable(neighborX, neighborY))
+                continue;
+
+            // If movement is diagonal: prevents corner cutting
+            if (direction.x != 0 && direction.y != 0)
+            { 
+                bool side1Walkable = IsWalkable(x + direction.x, y);
+                bool side2Walkable = IsWalkable(x, y + direction.y);
+
+                if (!side1Walkable || !side2Walkable)
+                    continue;
+            }
+                
+            neighbors.Add(new Vector2Int(neighborX, neighborY));
+        }
+
+        return neighbors;
+    }
 }
