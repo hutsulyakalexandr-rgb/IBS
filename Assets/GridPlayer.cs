@@ -9,6 +9,7 @@ public class GridPlayer : MonoBehaviour
     public int gridY = 0;
 
     public float moveSpeed = 5f;
+    public int movementPoints = 5;
 
     private Vector2Int targetGridPosition;
     private Vector3 targetWorldPosition;
@@ -41,6 +42,8 @@ public class GridPlayer : MonoBehaviour
                 gridX = targetGridPosition.x;
                 gridY = targetGridPosition.y;
 
+                movementPoints--;
+
                 isMoving = false;
 
                 MoveAlongPath();
@@ -51,9 +54,22 @@ public class GridPlayer : MonoBehaviour
     public void MoveToGridPosition(Vector2Int position)
     {
         path = pathfinder.FindPath(new Vector2Int(gridX, gridY), position);
+
+        if (GetPathCost(path) > movementPoints) // if out of movement/action points
+        {
+            Debug.Log("Not enough movement points!");
+            return;
+        }
+
         pathVisualizer.ShowPath(path);
 
         MoveAlongPath();
+    }
+
+    // This get the action cost; not A* search cost
+    private int GetPathCost(List<Vector2Int> path)
+    {
+        return path.Count;
     }
 
     private void MoveAlongPath()
