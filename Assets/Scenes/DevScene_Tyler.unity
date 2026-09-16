@@ -437,9 +437,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9ccb2da13d94cd84b9d8fd4a9c759c9f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: '::'
-  Name: Bobby4
+  Name: Player #4
   Team: 1
   Initiative: 26
+  portrait: {fileID: 0}
 --- !u!1001 &135257918
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1036,9 +1037,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9ccb2da13d94cd84b9d8fd4a9c759c9f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: '::'
-  Name: Bob
+  Name: AI #2
   Team: 2
   Initiative: 60
+  portrait: {fileID: 0}
 --- !u!1 &228773284
 GameObject:
   m_ObjectHideFlags: 0
@@ -1790,9 +1792,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9ccb2da13d94cd84b9d8fd4a9c759c9f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: '::'
-  Name: Bob
+  Name: AI #1
   Team: 2
   Initiative: 5
+  portrait: {fileID: 0}
 --- !u!4 &454925326 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 6814379f7cff5ad4897194ec86bb8a5a, type: 3}
@@ -2738,9 +2741,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9ccb2da13d94cd84b9d8fd4a9c759c9f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: '::'
-  Name: Bobby2
+  Name: Player #2
   Team: 1
   Initiative: 15
+  portrait: {fileID: 0}
 --- !u!1001 &861369038
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -4031,9 +4035,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9ccb2da13d94cd84b9d8fd4a9c759c9f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: '::'
-  Name: Bobby
+  Name: Player #1
   Team: 1
   Initiative: 15
+  portrait: {fileID: 0}
 --- !u!1001 &1162900825
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -4872,9 +4877,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9ccb2da13d94cd84b9d8fd4a9c759c9f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: '::'
-  Name: Bobby3
+  Name: Player #3
   Team: 1
   Initiative: 25
+  portrait: {fileID: 0}
 --- !u!1001 &1372066411
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -6569,7 +6575,7 @@ PrefabInstance:
       addedObject: {fileID: 1942590964}
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 6814379f7cff5ad4897194ec86bb8a5a, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 1942590963}
+      addedObject: {fileID: 1942590965}
   m_SourcePrefab: {fileID: 100100000, guid: 6814379f7cff5ad4897194ec86bb8a5a, type: 3}
 --- !u!4 &1942590961 stripped
 Transform:
@@ -6581,18 +6587,6 @@ GameObject:
   m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 6814379f7cff5ad4897194ec86bb8a5a, type: 3}
   m_PrefabInstance: {fileID: 1942590960}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &1942590963
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1942590962}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 705defa93e18844409eaa199b3a1528a, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PlayerController
 --- !u!114 &1942590964
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -6605,9 +6599,22 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9ccb2da13d94cd84b9d8fd4a9c759c9f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: '::'
-  Name: Bobby5
-  Team: 1
+  Name: AI #3
+  Team: 2
   Initiative: 46
+  portrait: {fileID: 0}
+--- !u!114 &1942590965
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1942590962}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e9a813f7d2259aa47bdab25566bafbb6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NpcController
 --- !u!1001 &1950087363
 PrefabInstance:
   m_ObjectHideFlags: 0
