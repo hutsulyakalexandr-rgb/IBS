@@ -575,6 +575,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: '::'
   moveSpeed: 5
+  zoomSpeed: 20
   minZoom: 2
   maxZoom: 20
 --- !u!1 &355882357
