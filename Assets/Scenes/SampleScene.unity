@@ -577,7 +577,7 @@ MonoBehaviour:
   moveSpeed: 5
   zoomSpeed: 20
   minZoom: 2
-  maxZoom: 20
+  maxZoom: 12
 --- !u!1 &355882357
 GameObject:
   m_ObjectHideFlags: 0
