@@ -6,6 +6,14 @@ using UnityEngine.UI;
 public class TurnManager : MonoBehaviour
 {
     public Character CurrentTurnCharacter { get; private set; }
+
+    public bool IsPlayersTurn {
+        get
+        {
+            return CurrentTurnCharacter.Controller is PlayerController;
+        }
+    }
+
     private CharacterManager characterManager = null;
 
     [SerializeField]
@@ -17,9 +25,15 @@ public class TurnManager : MonoBehaviour
     [SerializeField]
     private GameObject timeline = null;
 
+    [SerializeField]
+    HudController hudController = null;
+
+    private AudioSource audio = null;
+
     private void Awake()
     {
         characterManager = GetComponent<CharacterManager>();
+        audio = GetComponent<AudioSource>();
     }
 
     private void Start()
@@ -62,6 +76,9 @@ public class TurnManager : MonoBehaviour
         }
 
         character.ResetInitiative(exhausted);
+
+        audio.Play();
+
         StartNextTurn();
     }
 
@@ -80,6 +97,11 @@ public class TurnManager : MonoBehaviour
         if (timeline != null)
         {
             timeline.GetComponent<TimelineController>().Refresh();
+        }
+
+        if (hudController != null)
+        {
+            hudController.Refresh();
         }
     }
 
