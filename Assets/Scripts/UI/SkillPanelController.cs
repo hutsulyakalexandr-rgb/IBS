@@ -1,0 +1,80 @@
+using UnityEngine;
+using UnityEngine.UI;
+
+public class SkillPanelController : MonoBehaviour
+{
+    [SerializeField]
+    Character CurrentCharacter;
+
+    [SerializeField]
+    GameObject[] skillPanels = null;
+
+    private Image[] images = null;
+    private TMPro.TMP_Text[] texts = null;
+
+    // Start is called once before the first execution of Update after the MonoBehaviour is created
+    void Start()
+    {
+        images = new Image[skillPanels.Length];
+        texts = new TMPro.TMP_Text[skillPanels.Length];
+
+        for (var i = 0; i < skillPanels.Length; ++i)
+        {
+            images[i] = skillPanels[i].transform.Find("Image").GetComponent<Image>();
+            texts[i] = skillPanels[i].GetComponentInChildren<TMPro.TMP_Text>();
+        }
+    }
+
+    // Update is called once per frame
+    void Update()
+    {
+    }
+
+    void Clear()
+    {
+        for (int i = 0; i < skillPanels.Length; ++i) {
+            images[i].sprite = null;
+            texts[i].text = "";
+        }
+    }
+
+    void SetPanel(int i, SkillDefinition def, bool isPlayer = false)
+    {
+        // Null when a character has fewer than 3 skills
+        if (def == null)
+        {
+            images[i].sprite = null;
+            // For AI, this is an empty slot
+            // For players, it is the stolen skill slot
+            if (isPlayer) 
+            {
+                texts[i].text = "Unavailable. Kill a target to steal its skill";
+            }
+            else
+            {
+                texts[i].text = "";
+            }
+            return;
+        }
+
+        images[i].sprite = def.Image;
+        string text = def.Description
+            .Replace("{DMG_MIN}", def.DamageMin.ToString())
+            .Replace("{DMG_MAX}", def.DamageMax.ToString());
+
+        texts[i].text = text;
+    }
+
+    public void Refresh(Character character)
+    {
+        if (character == null)
+        {
+            Clear();
+            return;
+        }
+        for (int i = 0; i < skillPanels.Length; ++i)
+        {
+            SetPanel(i, character.skills[i], character.Controller is PlayerController);
+        }
+    }
+}
