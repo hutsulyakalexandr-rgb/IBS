@@ -8,8 +8,9 @@ public class GridPlayer : MonoBehaviour
     public int gridX = 0;
     public int gridY = 0;
 
-    public float moveSpeed = 5f;
-    public int movementPoints = 5;
+    public float moveSpeed = 5;
+    private int movementPoints;
+    public int movementPointsPerTurn = 5;
 
     private Vector2Int targetGridPosition;
     private Vector3 targetWorldPosition;
@@ -24,6 +25,8 @@ public class GridPlayer : MonoBehaviour
     private void Start()
     {
         pathfinder = new Pathfinder(gridManager);
+
+        movementPoints = movementPointsPerTurn;
 
         targetGridPosition = new Vector2Int(gridX, gridY);
 
@@ -53,6 +56,16 @@ public class GridPlayer : MonoBehaviour
 
     public void MoveToGridPosition(Vector2Int position)
     {
+        // Contricts turn movement
+        PlayerController playerController = GetComponent<PlayerController>();
+
+        if (playerController != null && !playerController.IsMyTurn())
+        {
+            Debug.Log("It is not this character's turn!");
+            return;
+        }
+
+
         path = pathfinder.FindPath(new Vector2Int(gridX, gridY), position);
 
         if (GetPathCost(path) > movementPoints) // if out of movement/action points
@@ -93,6 +106,11 @@ public class GridPlayer : MonoBehaviour
     public bool IsMoving()
     {
         return isMoving;
+    }
+
+    public void ResetMovementPoints()
+    {
+        movementPoints = movementPointsPerTurn;
     }
 
     public void UpdateWorldPosition()
