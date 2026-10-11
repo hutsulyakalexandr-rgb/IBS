@@ -45,6 +45,13 @@ public class TurnManager : MonoBehaviour
     {
         var characters = characterManager.ActiveCharacters;
 
+        if (characters == null || characterManager.ActiveCharacters.Count == 0)
+        {
+            CurrentTurnCharacter = null;
+            Debug.LogWarning("[TurnManager]: No active character!");
+            return;
+        }
+
         // There should always be someone at 0 initiative. Advance time until someone hits 0
         int minInitiative = characters.Min(c => c.Initiative);
         if (minInitiative > 0)
