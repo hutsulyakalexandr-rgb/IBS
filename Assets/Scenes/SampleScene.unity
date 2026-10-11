@@ -578,6 +578,8 @@ MonoBehaviour:
   zoomSpeed: 20
   minZoom: 2
   maxZoom: 12
+  gridManager: {fileID: 1931894531}
+  rotationAngle: 90
 --- !u!1 &355882357
 GameObject:
   m_ObjectHideFlags: 0
@@ -872,7 +874,6 @@ MonoBehaviour:
   gridY: 0
   moveSpeed: 5
   movementPointsPerTurn: 5
-  movementPoints: 5
   pathVisualizer: {fileID: 970551321}
 --- !u!136 &440419489
 CapsuleCollider:
@@ -985,6 +986,12 @@ MonoBehaviour:
   Team: 1
   Initiative: 50
   portrait: {fileID: 0}
+  skills:
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  currentHP: 10
+  maxHP: 10
 --- !u!114 &440419494
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1639,6 +1646,7 @@ MonoBehaviour:
   turnText: {fileID: 0}
   endTurnButton: {fileID: 0}
   timeline: {fileID: 0}
+  hudController: {fileID: 0}
 --- !u!4 &1887896862
 Transform:
   m_ObjectHideFlags: 0
@@ -1666,6 +1674,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 29b69e686f6fae34887c9fd3eebc569d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CharacterManager
+  floatingHealthbarPrefab: {fileID: 0}
 --- !u!1 &1931894530
 GameObject:
   m_ObjectHideFlags: 0
@@ -1730,3 +1739,4 @@ SceneRoots:
   - {fileID: 355882362}
   - {fileID: 970551322}
   - {fileID: 1887896862}
+  - {fileID: 287386385}
