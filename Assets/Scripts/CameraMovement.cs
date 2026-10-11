@@ -1,5 +1,6 @@
 using UnityEngine.InputSystem;
 using UnityEngine;
+
 public class CameraController : MonoBehaviour
 {
     [Header("Movement")]
@@ -24,30 +25,47 @@ public class CameraController : MonoBehaviour
         up.Normalize();
 
         // Handle Camera Movement (Keyboard Input)
-        float moveX = Input.GetAxisRaw("Horizontal"); //A/D or Left/Right
-        float moveZ = Input.GetAxisRaw("Vertical"); // W/S or Up/Down
-        if (moveX != 0f || moveZ != 0f)
-        {
-            Vector3 moveDir = (right * moveX + up * moveZ).normalized;
-            transform.Translate(moveDir * moveSpeed * Time.deltaTime, Space.World);
-        }
-        // 2. Handle Camera Zoom (Scroll Input)
-        float scroll = Input.GetAxis("Mouse ScrollWheel");
+        float moveX = 0f;
+        float moveZ = 0f;
+
         if (Keyboard.current != null)
         {
-            if (Keyboard.current.commaKey.wasPressedThisFrame)
-                scroll += 0.1f;
-            if (Keyboard.current.periodKey.wasPressedThisFrame)
-                scroll -= 0.1f;
-        }
+            if (Keyboard.current.aKey.isPressed || Keyboard.current.leftArrowKey.isPressed)
+                moveX -= 1f; // If "A" key is pressend, or "<-" key it transforms/moves to the left
+            if (Keyboard.current.dKey.isPressed || Keyboard.current.rightArrowKey.isPressed)
+                moveX += 1f;
+            if (Keyboard.current.sKey.isPressed || Keyboard.current.downArrowKey.isPressed)
+                moveZ -= 1f;
+            if (Keyboard.current.wKey.isPressed || Keyboard.current.upArrowKey.isPressed)
+                moveZ += 1f;
 
-        if (scroll != 0f)
-        {
+            if (moveX != 0f || moveZ != 0f)
+            {
+                Vector3 moveDir = (right * moveX + up * moveZ).normalized;
+                transform.Translate(moveDir * moveSpeed * Time.deltaTime, Space.World);
+            }
+
+            // Zoom system
+            float scroll = 0f;
+
+            if (Mouse.current != null)    // Wheel
+                scroll = Mouse.current.scroll.ReadValue().y / 60f; // <- Lower number for zoom speed; increase for slowness.
+            if (Keyboard.current != null) // Keyboard
+            {
+                if (Keyboard.current.commaKey.wasPressedThisFrame)
+                    scroll += 0.1f;
+                if (Keyboard.current.periodKey.wasPressedThisFrame)
+                    scroll -= 0.1f;
+            }
+
             // For 3D Perspective (FOV) or 2D Orthographic (Size)
-            if (cam.orthographic)
-                cam.orthographicSize =Mathf.Clamp(cam.orthographicSize - (scroll *zoomSpeed), minZoom, maxZoom);
-            else
-                cam.fieldOfView = Mathf.Clamp(cam.fieldOfView - (scroll *zoomSpeed), minZoom, maxZoom);
+            if (scroll != 0f)
+            {
+                if (cam.orthographic)
+                    cam.orthographicSize = Mathf.Clamp(cam.orthographicSize - scroll * zoomSpeed, minZoom, maxZoom);
+                else
+                    cam.fieldOfView = Mathf.Clamp(cam.fieldOfView - scroll * zoomSpeed, minZoom, maxZoom);
+            }
         }
     }
 }
