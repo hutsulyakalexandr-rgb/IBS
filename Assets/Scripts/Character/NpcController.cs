@@ -8,6 +8,7 @@ public class NpcController : MonoBehaviour, ITurnActor
     private Character self;
     private TurnManager turnManager;
     private GridPlayer gridPlayer;
+    [SerializeField] private int attackDamage = 3;
 
     private void Awake()
     {
@@ -66,6 +67,20 @@ public class NpcController : MonoBehaviour, ITurnActor
         if (targetGridPlayer == null)
         {
             Debug.LogWarning("[NpcController]: Player has no GridPlayer.");
+            EndMyTurn();
+            yield break;
+        }
+
+        int dx = Mathf.Abs(gridPlayer.gridX - targetGridPlayer.gridX);
+        int dy = Mathf.Abs(gridPlayer.gridY - targetGridPlayer.gridY);
+
+        // Attack if the player is in an adjacent cell
+        if (dx <= 1 && dy <= 1 && (dx != 0 || dy != 0))
+        {
+            target.CurrentHP -= attackDamage;
+
+            Debug.Log($"[NPCController]: Attacked {target.Name} fot {attackDamage} damage. \nHP remaining: {target.CurrentHP}/{target.MaxHP}");
+
             EndMyTurn();
             yield break;
         }
