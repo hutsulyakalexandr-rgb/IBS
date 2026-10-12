@@ -47,17 +47,55 @@ public class GridHighlight : MonoBehaviour
     // What happens when you select the tile
     private void SelectTile()
     {
-        // Debug.Log("Selected tile: " + currentGritPosition);
-        if (player.IsMoving())
+        // Check whatever player is still moving or selected destination out of grid bounds
+        if (player == null || player.IsMoving())
             return;
         if (!gridManager.IsValidGridPosition(currentGridPosition.x, currentGridPosition.y))
             return;
+
+        // Look for a character occupying the selected tile
+        GridPlayer[] characters = FindObjectsByType<GridPlayer>();
+
+        foreach (GridPlayer target in characters)
+        {
+            if (target == player)
+                continue;
+            if (target.gridX != currentGridPosition.x || target.gridY != currentGridPosition.y)
+                continue;
+
+            Character targetCharacter = target.GetComponent<Character>();
+            Character playerCharacter = player.GetComponent<Character>();
+
+            if (targetCharacter == null || playerCharacter == null)
+                return;
+
+            // Only attacks enemies.
+            if (targetCharacter.Team == playerCharacter.Team)
+                return;
+
+            if (!IsInAttackRange(target))
+            {
+                Debug.Log("Target is out of range!");
+                return;
+            }
+
+            // Spend an action point before dealing damage.
+            if (!player.SpendActionPoint())
+            {
+                Debug.Log("No action points remaining!");
+                return;
+            }
+
+            targetCharacter.TakeDamage(1);
+            Debug.Log("Attack " + targetCharacter.Name);
+            return;
+        }
+
+        // If no character occupies this tile, then attemps movement.
         if (!gridManager.IsWalkable(currentGridPosition.x, currentGridPosition.y))
             return;
 
-
         player.MoveToGridPosition(currentGridPosition);
-
     }
 
     private void SetHightlightColor(Color color)
@@ -66,4 +104,11 @@ public class GridHighlight : MonoBehaviour
         renderer.material.color = color;
     }
 
+    private bool IsInAttackRange(GridPlayer target)
+    {
+        int distanceX = Mathf.Abs(target.gridX - player.gridX);
+        int distanceY = Mathf.Abs(target.gridY - player.gridY);
+
+        return distanceX <= 1 && distanceY <= 1 && (distanceX != 0 || distanceY != 0);
+    }
 }

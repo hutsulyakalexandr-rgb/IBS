@@ -1269,6 +1269,7 @@ MonoBehaviour:
   gridY: 0
   moveSpeed: 5
   movementPointsPerTurn: 5
+  actionPointsPerTurn: 1
   pathVisualizer: {fileID: 970551321}
 --- !u!136 &440419489
 CapsuleCollider:
@@ -3483,6 +3484,7 @@ GameObject:
   - component: {fileID: 1352768053}
   - component: {fileID: 1352768052}
   - component: {fileID: 1352768051}
+  - component: {fileID: 1352768056}
   m_Layer: 0
   m_Name: Enemy_Slime
   m_TagString: Untagged
@@ -3544,6 +3546,7 @@ MonoBehaviour:
   gridY: 6
   moveSpeed: 5
   movementPointsPerTurn: 5
+  actionPointsPerTurn: 1
   pathVisualizer: {fileID: 970551321}
 --- !u!136 &1352768053
 CapsuleCollider:
@@ -3625,6 +3628,19 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1352768049}
   m_Mesh: {fileID: 10208, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &1352768056
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1352768049}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e9a813f7d2259aa47bdab25566bafbb6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NpcController
+  attackDamage: 3
 --- !u!1 &1428432591
 GameObject:
   m_ObjectHideFlags: 0
