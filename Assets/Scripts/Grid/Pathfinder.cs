@@ -10,7 +10,7 @@ public class Pathfinder
         this.gridManager = gridManager;
     }
 
-    public List<Vector2Int> FindPath(Vector2Int start, Vector2Int target)
+    public List<Vector2Int> FindPath(Vector2Int start, Vector2Int target, Character movingCharacter = null)
     {
         List<PathNode> openList = new List<PathNode>();
         List<PathNode> closedList = new List<PathNode>();
@@ -61,7 +61,9 @@ public class Pathfinder
 
                 if (alreadyClosed) 
                     continue;
-
+                // Do not path through tiles occupied by other characters.
+                if (gridManager.IsOccupied(neighborPosition.x, neighborPosition.y, movingCharacter))
+                    continue;
      
                 // Caulculates the distance moved from the current node
                 int xDistance = Mathf.Abs(neighborPosition.x - currentNode.position.x);

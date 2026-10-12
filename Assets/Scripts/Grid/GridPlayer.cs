@@ -11,6 +11,7 @@ public class GridPlayer : MonoBehaviour
     public float moveSpeed = 5;
     private int movementPoints;
     public int movementPointsPerTurn = 5;
+    public int MovementPoints => movementPoints;
 
     private Vector2Int targetGridPosition;
     private Vector3 targetWorldPosition;
@@ -74,7 +75,8 @@ public class GridPlayer : MonoBehaviour
             return;
         }
 
-        pathVisualizer.ShowPath(path);
+        if (pathVisualizer != null)
+            pathVisualizer.ShowPath(path);
 
         MoveAlongPath();
     }

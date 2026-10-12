@@ -133,4 +133,22 @@ public class GridManager : MonoBehaviour
 
         return neighbors;
     }
+
+    // This checks whether another character occupies a tile while allowing to exclude a particular character from the check.
+    public bool IsOccupied(int x, int y, Character excludeCharacter = null)
+    {
+        GridPlayer[] gridPlayers = FindObjectsByType<GridPlayer>();
+
+        foreach (GridPlayer gridPlayer in gridPlayers)
+        {
+            Character character = gridPlayer.GetComponent<Character>();
+
+            if (character == null || character == excludeCharacter)
+                continue;
+            if (gridPlayer.gridX == x && gridPlayer.gridY == y)
+                return true;
+        }
+
+        return false;
+    }
 }
