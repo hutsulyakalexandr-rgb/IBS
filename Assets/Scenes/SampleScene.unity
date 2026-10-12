@@ -1867,6 +1867,7 @@ MonoBehaviour:
   gridManager: {fileID: 1931894531}
   mainCamera: {fileID: 330585545}
   player: {fileID: 440419488}
+  basicAttack: {fileID: 11400000, guid: 34ae5acd9091e3841807e3aa400fbf03, type: 2}
 --- !u!64 &891994752
 MeshCollider:
   m_ObjectHideFlags: 0

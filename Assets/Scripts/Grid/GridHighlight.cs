@@ -10,6 +10,7 @@ public class GridHighlight : MonoBehaviour
 
     private Vector2Int currentGridPosition;
 
+    public SkillDefinition basicAttack;
 
     private void Update()
     {
@@ -73,7 +74,13 @@ public class GridHighlight : MonoBehaviour
             if (targetCharacter.Team == playerCharacter.Team)
                 return;
 
-            if (!IsInAttackRange(target))
+            if (basicAttack == null)
+            {
+                Debug.LogWarning("No basic attack skill assigned!");
+                return;
+            }
+
+            if (!IsInAttackRange(target, basicAttack.Range))
             {
                 Debug.Log("Target is out of range!");
                 return;
@@ -86,8 +93,14 @@ public class GridHighlight : MonoBehaviour
                 return;
             }
 
-            targetCharacter.TakeDamage(1);
-            Debug.Log("Attack " + targetCharacter.Name);
+            int damage = Random.Range(basicAttack.DamageMin, basicAttack.DamageMax + 1);
+            bool isCritical = Random.value < basicAttack.CriticalChance;
+
+            if (isCritical)
+                damage = Mathf.RoundToInt(damage * basicAttack.CriticalMult);
+
+            targetCharacter.TakeDamage(damage);
+            Debug.Log("Used " + basicAttack.Name + " on " + targetCharacter.Name + " for " + damage + " damage." + (isCritical ? " Critical hit!" : ""));
             return;
         }
 
@@ -104,11 +117,12 @@ public class GridHighlight : MonoBehaviour
         renderer.material.color = color;
     }
 
-    private bool IsInAttackRange(GridPlayer target)
+    private bool IsInAttackRange(GridPlayer target, int range)
     {
-        int distanceX = Mathf.Abs(target.gridX - player.gridX);
-        int distanceY = Mathf.Abs(target.gridY - player.gridY);
+        int dx = Mathf.Abs(target.gridX - player.gridX);
+        int dy = Mathf.Abs(target.gridY - player.gridY);
 
-        return distanceX <= 1 && distanceY <= 1 && (distanceX != 0 || distanceY != 0);
+        // Diagonal movement counst as one tile.
+        return Mathf.Max(dx, dy) <= range && (dx != 0 || dy != 0);
     }
 }
