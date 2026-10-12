@@ -51,6 +51,19 @@ public class TurnManager : MonoBehaviour
             Debug.LogWarning("[TurnManager]: No active character!");
             return;
         }
+        if (!characters.Any(c => c.Team == Team.Player))
+        {
+            CurrentTurnCharacter = null;
+
+            Debug.Log("[TurnManager]: All players defeated. Combat ended.");
+
+            if (turnText != null)
+                turnText.GetComponent<TMPro.TMP_Text>().text = "Defeat";
+            if (endTurnButton != null)
+                endTurnButton.GetComponent<Button>().interactable = false;
+
+            return;
+        }
 
         // There should always be someone at 0 initiative. Advance time until someone hits 0
         int minInitiative = characters.Min(c => c.Initiative);

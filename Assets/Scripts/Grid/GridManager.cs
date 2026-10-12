@@ -143,7 +143,7 @@ public class GridManager : MonoBehaviour
         {
             Character character = gridPlayer.GetComponent<Character>();
 
-            if (character == null || character == excludeCharacter)
+            if (character == null || character == excludeCharacter || character.IsDefeated)
                 continue;
             if (gridPlayer.gridX == x && gridPlayer.gridY == y)
                 return true;

@@ -11,6 +11,7 @@ public class Character : MonoBehaviour
     public int Initiative = Constants.BaseInitiative;
     public Sprite portrait = null;
     public ITurnActor Controller { get; private set; }
+    public bool IsDefeated => CurrentHP <= 0;
 
     // The character has a set of SkillDefinitions.
     // Using a skill should instantiate a Skill monobehavior that has a ref to the def
@@ -74,5 +75,23 @@ public class Character : MonoBehaviour
     public void AdvanceInitiative(int amount)
     {
         Initiative = Mathf.Max(0, Initiative - amount);
+    }
+
+    public void TakeDamage(int damage)
+    {
+        if (IsDefeated || damage <= 0)
+            return;
+        
+        currentHP -= damage;
+
+        if (IsDefeated)
+        {
+            CharacterManager manager = FindAnyObjectByType<CharacterManager>();
+
+            if (manager != null)
+                manager.Unregister(this);
+            
+            Debug.Log("[Character]: {Name} has beed defeated!");
+        }
     }
 }

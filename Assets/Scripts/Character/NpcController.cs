@@ -195,7 +195,7 @@ public class NpcController : MonoBehaviour, ITurnActor
 
         foreach (Character character in characters)
         {
-            if (character.Team != Team.Player)
+            if (character.Team != Team.Player || character.IsDefeated)
                 continue;
 
             GridPlayer otherGridPlayer =
@@ -236,7 +236,7 @@ public class NpcController : MonoBehaviour, ITurnActor
             return;
         }
         
-        target.CurrentHP -= attackDamage;
+        target.TakeDamage(attackDamage);
         Debug.Log($"[NPCController]: Attacked {target.Name} fot {attackDamage} damage. \nHP remaining: {target.CurrentHP}/{target.MaxHP}");
     
         Debug.Log($"[NpcController]: Action points remaining: {gridPlayer.ActionPoints}");
