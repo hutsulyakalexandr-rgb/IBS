@@ -71,16 +71,9 @@ public class NpcController : MonoBehaviour, ITurnActor
             yield break;
         }
 
-        int dx = Mathf.Abs(gridPlayer.gridX - targetGridPlayer.gridX);
-        int dy = Mathf.Abs(gridPlayer.gridY - targetGridPlayer.gridY);
-
-        // Attack if the player is in an adjacent cell
-        if (dx <= 1 && dy <= 1 && (dx != 0 || dy != 0))
+        if (IsAdjacentTo(targetGridPlayer))
         {
-            target.CurrentHP -= attackDamage;
-
-            Debug.Log($"[NPCController]: Attacked {target.Name} fot {attackDamage} damage. \nHP remaining: {target.CurrentHP}/{target.MaxHP}");
-
+            AttackTarget(target);
             EndMyTurn();
             yield break;
         }
@@ -181,6 +174,9 @@ public class NpcController : MonoBehaviour, ITurnActor
             // Wait until the GridPlayer finishes its movement.
             while (gridPlayer.IsMoving())
                 yield return null;
+
+            if (IsAdjacentTo(targetGridPlayer) && gridPlayer.ActionPoints > 0)
+                AttackTarget(target);
         }
         else
         {
@@ -230,5 +226,27 @@ public class NpcController : MonoBehaviour, ITurnActor
     {
         if (turnManager != null && self != null)
             turnManager.EndTurn(self, false);
+    }
+
+    private void AttackTarget(Character target)
+    {
+        if (!gridPlayer.SpendActionPoint())
+        {
+            Debug.Log($"[NPCController]: No action points remaining!");
+            return;
+        }
+        
+        target.CurrentHP -= attackDamage;
+        Debug.Log($"[NPCController]: Attacked {target.Name} fot {attackDamage} damage. \nHP remaining: {target.CurrentHP}/{target.MaxHP}");
+    
+        Debug.Log($"[NpcController]: Action points remaining: {gridPlayer.ActionPoints}");
+    }
+
+    private bool IsAdjacentTo(GridPlayer target)
+    {
+        int dx = Mathf.Abs(gridPlayer.gridX - target.gridX);
+        int dy = Mathf.Abs(gridPlayer.gridY - target.gridY);
+
+        return dx <= 1 && dy <= 1 && (dx != 0 || dy != 0);
     }
 }
