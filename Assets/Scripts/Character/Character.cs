@@ -82,7 +82,9 @@ public class Character : MonoBehaviour
         if (IsDefeated || damage <= 0)
             return;
         
-        currentHP -= damage;
+        CurrentHP -= damage;
+
+        Debug.Log($"[{name}] took {damage} damage. HP: {CurrentHP}/{MaxHP}");
 
         if (IsDefeated)
         {
@@ -90,8 +92,10 @@ public class Character : MonoBehaviour
 
             if (manager != null)
                 manager.Unregister(this);
-            
-            Debug.Log("[Character]: {Name} has beed defeated!");
+            if (Controller is MonoBehaviour controllerBehavior)
+                controllerBehavior.enabled = false;
+
+            Debug.Log($"[Character]: {Name} has been defeated!");
         }
     }
 }
