@@ -8,7 +8,7 @@ public class NpcController : MonoBehaviour, ITurnActor
     private Character self;
     private TurnManager turnManager;
     private GridPlayer gridPlayer;
-    [SerializeField] private int attackDamage = 3;
+    [SerializeField] private SkillDefinition attackSkill;
 
     private void Awake()
     {
@@ -230,16 +230,41 @@ public class NpcController : MonoBehaviour, ITurnActor
 
     private void AttackTarget(Character target)
     {
-        if (!gridPlayer.SpendActionPoint())
+        if (target == null || target.IsDefeated)
+            return;
+        if (attackSkill == null)
         {
-            Debug.Log($"[NPCController]: No action points remaining!");
+            Debug.LogWarning($"[NpcController]: {self.Name} has no attack skill assigned!");
             return;
         }
-        
-        target.TakeDamage(attackDamage);
-        Debug.Log($"[NPCController]: Attacked {target.Name} fot {attackDamage} damage. \nHP remaining: {target.CurrentHP}/{target.MaxHP}");
-    
-        Debug.Log($"[NpcController]: Action points remaining: {gridPlayer.ActionPoints}");
+
+        // Check the skill's range, including diagonal distance.
+        int dx = Mathf.Abs(gridPlayer.gridX - target.GetComponent<GridPlayer>().gridX);
+        int dy = Mathf.Abs(gridPlayer.gridY - target.GetComponent<GridPlayer>().gridY);
+
+        if (Mathf.Max(dx, dy) > attackSkill.Range)
+            return;
+        if (!gridPlayer.SpendActionPoint())
+        {
+            Debug.Log("[NpcController]: No action points remaining!");
+            return;
+        }
+
+        // Random damage between the minimum and maximum, inclusive.
+        int damage = Random.Range(attackSkill.DamageMin, attackSkill.DamageMax + 1);
+
+        // Check whether the attack is a critical hit.
+        bool isCritical = Random.value < Mathf.Clamp01(attackSkill.CriticalChance);
+
+        if (isCritical)
+            damage = Mathf.RoundToInt(damage * attackSkill.CriticalMult);
+
+        target.TakeDamage(damage);
+
+        string criticalText = isCritical ? " CRITICAL!" : "";
+
+        Debug.Log($"[{self.Name}]: Used {attackSkill.Name} on " + $"{target.Name} for {damage} damage.{criticalText}");
+        Debug.Log($"[NpcController]: Action points remaining: " + $"{gridPlayer.ActionPoints}");
     }
 
     private bool IsAdjacentTo(GridPlayer target)
