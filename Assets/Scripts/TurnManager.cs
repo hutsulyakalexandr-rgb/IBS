@@ -43,12 +43,25 @@ public class TurnManager : MonoBehaviour
 
     public void StartNextTurn()
     {
-        var characters = characterManager.ActiveCharacters;
+        var characters = characterManager.ActiveCharacters.Where(c => c != null && !c.IsDefeated).ToList();
 
-        if (characters == null || characterManager.ActiveCharacters.Count == 0)
+        if (characters == null || characters.Count == 0)
         {
             CurrentTurnCharacter = null;
             Debug.LogWarning("[TurnManager]: No active character!");
+            return;
+        }
+        if (!characters.Any(c => c.Team == Team.Player))
+        {
+            CurrentTurnCharacter = null;
+
+            Debug.Log("[TurnManager]: All players defeated. Combat ended.");
+
+            if (turnText != null)
+                turnText.GetComponent<TMPro.TMP_Text>().text = "Defeat";
+            if (endTurnButton != null)
+                endTurnButton.GetComponent<Button>().interactable = false;
+
             return;
         }
 
@@ -77,14 +90,15 @@ public class TurnManager : MonoBehaviour
 
     public void EndTurn(Character character, bool exhausted)
     {
-        if (character != CurrentTurnCharacter)
-        {
+        if (character == null || character.IsDefeated)
             return;
-        }
+        if (character != CurrentTurnCharacter)
+            return;
 
         character.ResetInitiative(exhausted);
 
-        audio.Play();
+        if (audio != null)
+            audio.Play();
 
         StartNextTurn();
     }

@@ -12,6 +12,13 @@ public class GridPlayer : MonoBehaviour
     private int movementPoints;
     public int movementPointsPerTurn = 5;
 
+    public int MovementPoints => movementPoints;
+
+    private int actionPoints;
+    public int actionPointsPerTurn = 1;
+
+    public int ActionPoints => 1;
+
     private Vector2Int targetGridPosition;
     private Vector3 targetWorldPosition;
     private List<Vector2Int> path;
@@ -74,7 +81,8 @@ public class GridPlayer : MonoBehaviour
             return;
         }
 
-        pathVisualizer.ShowPath(path);
+        if (pathVisualizer != null)
+            pathVisualizer.ShowPath(path);
 
         MoveAlongPath();
     }
@@ -111,6 +119,7 @@ public class GridPlayer : MonoBehaviour
     public void ResetMovementPoints()
     {
         movementPoints = movementPointsPerTurn;
+        actionPoints = actionPointsPerTurn;
     }
 
     public void UpdateWorldPosition()
@@ -118,5 +127,14 @@ public class GridPlayer : MonoBehaviour
         Vector3 worldPosition = gridManager.GridToWorld(gridX, gridY);
 
         transform.position = new Vector3(worldPosition.x, transform.position.y, worldPosition.z);
+    }
+
+    public bool SpendActionPoint()
+    {
+        if (actionPoints <= 0)
+            return false;
+
+        actionPoints--;
+        return true;
     }
 }

@@ -5,11 +5,42 @@ public class GridHighlight : MonoBehaviour
 {
     public GridManager gridManager;
     public Camera mainCamera;
-
     public GridPlayer player;
 
     private Vector2Int currentGridPosition;
+    private SkillDefinition selectedSkill;
 
+    public void SelectedSkill(int slotIndex)
+    {
+        if (player == null)
+            return;
+        
+        Character character = player.GetComponent<Character>();
+
+        if (character == null)
+            return;
+
+        SkillDefinition skill = null;
+
+        if (slotIndex >= 0 && slotIndex < 2)
+        {
+            if (character.baseSkills != null && slotIndex < character.baseSkills.Length)
+                skill = character.baseSkills[slotIndex];
+        }
+        else if (slotIndex == 2)
+        {
+            skill = character.stolenSkill;
+        }
+
+        if (skill == null)
+        {
+            Debug.LogWarning($"[GridHighlight]: No skill assigned to slot {slotIndex} for character {character.Name}.");
+            return;
+        }
+
+        selectedSkill = skill;
+        Debug.Log("Selected skill:" + selectedSkill.Name);
+    }
 
     private void Update()
     {
@@ -22,8 +53,10 @@ public class GridHighlight : MonoBehaviour
 
     private void UpdateHighlight()
     {
-        Vector2 mousePosition = Mouse.current.position.ReadValue();
+        if (Mouse.current == null || mainCamera == null || gridManager == null)
+            return;
 
+        Vector2 mousePosition = Mouse.current.position.ReadValue();
         Ray ray = mainCamera.ScreenPointToRay(mousePosition);
 
         if (Physics.Raycast(ray, out RaycastHit hit))
@@ -47,23 +80,82 @@ public class GridHighlight : MonoBehaviour
     // What happens when you select the tile
     private void SelectTile()
     {
-        // Debug.Log("Selected tile: " + currentGritPosition);
-        if (player.IsMoving())
+        // Check whatever player is still moving or selected destination out of grid bounds
+        if (player == null || player.IsMoving())
             return;
         if (!gridManager.IsValidGridPosition(currentGridPosition.x, currentGridPosition.y))
             return;
+
+        // Look for a character occupying the selected tile
+        GridPlayer[] characters = FindObjectsByType<GridPlayer>();
+
+        foreach (GridPlayer target in characters)
+        {
+            if (target == player)
+                continue;
+            if (target.gridX != currentGridPosition.x || target.gridY != currentGridPosition.y)
+                continue;
+
+            Character targetCharacter = target.GetComponent<Character>();
+            Character playerCharacter = player.GetComponent<Character>();
+
+            if (targetCharacter == null || playerCharacter == null)
+                return;
+
+            // Only attacks enemies.
+            if (targetCharacter.Team == playerCharacter.Team)
+                return;
+
+            if (selectedSkill == null)
+            {
+                Debug.LogWarning("No skill assigned to the first base skill slot!");
+                return;
+            }
+
+            if (!IsInAttackRange(target, selectedSkill.Range))
+            {
+                Debug.Log("Target is out of range!");
+                return;
+            }
+
+            // Spend an action point before dealing damage.
+            if (!player.SpendActionPoint())
+            {
+                Debug.Log("No action points remaining!");
+                return;
+            }
+
+            int damage = Random.Range(selectedSkill.DamageMin, selectedSkill.DamageMax + 1);
+            bool isCritical = Random.value < selectedSkill.CriticalChance;
+
+            if (isCritical)
+                damage = Mathf.RoundToInt(damage * selectedSkill.CriticalMult);
+
+            targetCharacter.TakeDamage(damage);
+            Debug.Log("Used " + selectedSkill.Name + " on " + targetCharacter.Name + " for " + damage + " damage." + (isCritical ? " Critical hit!" : ""));
+            return;
+        }
+
+        // Empty tiles allow movement
         if (!gridManager.IsWalkable(currentGridPosition.x, currentGridPosition.y))
             return;
-
-
+            
         player.MoveToGridPosition(currentGridPosition);
-
     }
 
     private void SetHightlightColor(Color color)
     {
         Renderer renderer = GetComponent<Renderer>();
-        renderer.material.color = color;
+        if (renderer != null)
+            renderer.material.color = color;
     }
 
+    private bool IsInAttackRange(GridPlayer target, int range)
+    {
+        int dx = Mathf.Abs(target.gridX - player.gridX);
+        int dy = Mathf.Abs(target.gridY - player.gridY);
+
+        // Diagonal movement counst as one tile.
+        return Mathf.Max(dx, dy) <= range && (dx != 0 || dy != 0);
+    }
 }

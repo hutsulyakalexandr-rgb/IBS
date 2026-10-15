@@ -11,13 +11,18 @@ public class Character : MonoBehaviour
     public int Initiative = Constants.BaseInitiative;
     public Sprite portrait = null;
     public ITurnActor Controller { get; private set; }
+    public bool IsDefeated => CurrentHP <= 0;
 
     // The character has a set of SkillDefinitions.
     // Using a skill should instantiate a Skill monobehavior that has a ref to the def
     // The monobehavior is responsible for determining what entities are in range and assigning damage
     // We need an additional data structure or loose ints to hold cooldown/cast time progress
 
-    public SkillDefinition[] skills = new SkillDefinition[3];
+    [Header("Base Skills")]
+    public SkillDefinition[] baseSkills = new SkillDefinition[2];
+
+    [Header("Stolen Skill")]
+    public SkillDefinition stolenSkill;
 
     public int CurrentHP
     {
@@ -74,5 +79,27 @@ public class Character : MonoBehaviour
     public void AdvanceInitiative(int amount)
     {
         Initiative = Mathf.Max(0, Initiative - amount);
+    }
+
+    public void TakeDamage(int damage)
+    {
+        if (IsDefeated || damage <= 0)
+            return;
+        
+        CurrentHP -= damage;
+
+        Debug.Log($"[{name}] took {damage} damage. HP: {CurrentHP}/{MaxHP}");
+
+        if (IsDefeated)
+        {
+            CharacterManager manager = FindAnyObjectByType<CharacterManager>();
+
+            if (manager != null)
+                manager.Unregister(this);
+            if (Controller is MonoBehaviour controllerBehavior)
+                controllerBehavior.enabled = false;
+
+            Debug.Log($"[Character]: {Name} has been defeated!");
+        }
     }
 }

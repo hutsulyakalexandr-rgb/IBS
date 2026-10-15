@@ -9,6 +9,11 @@ public class SkillPanelController : MonoBehaviour
     [SerializeField]
     GameObject[] skillPanels = null;
 
+    [SerializeField]
+    private GridHighlight gridHighlight;
+
+    private Button[] buttons;
+
     private Image[] images = null;
     private TMPro.TMP_Text[] texts = null;
 
@@ -22,6 +27,21 @@ public class SkillPanelController : MonoBehaviour
         {
             images[i] = skillPanels[i].transform.Find("Image").GetComponent<Image>();
             texts[i] = skillPanels[i].GetComponentInChildren<TMPro.TMP_Text>();
+        }
+
+        buttons = new Button[skillPanels.Length];
+        for (var i = 0; i < skillPanels.Length; ++i)
+        {
+            buttons[i] = skillPanels[i].GetComponent<Button>();
+            if (buttons[i] == null)
+            {
+                Debug.LogWarning($"[SkillPanelController]: No Button component found on skill panel {i}");
+                continue;
+            }
+
+            int slotIndex = i;
+
+            buttons[i].onClick.AddListener(() => gridHighlight.SelectedSkill(slotIndex));
         }
     }
 
@@ -72,9 +92,26 @@ public class SkillPanelController : MonoBehaviour
             Clear();
             return;
         }
+
+        bool isPlayer = character.Controller is PlayerController;
+
         for (int i = 0; i < skillPanels.Length; ++i)
         {
-            SetPanel(i, character.skills[i], character.Controller is PlayerController);
+            SkillDefinition skill = null;
+
+            if (i < 2)
+            {
+                // First two panels display the character's base skills
+                if (character.baseSkills != null && i < character.baseSkills.Length)
+                    skill = character.baseSkills[i];
+            }
+            else if (i == 2 && isPlayer)
+            {
+                // Third panel displays the player's personal stolen skill
+                skill = character.stolenSkill;
+            }
+
+            SetPanel(i, skill, isPlayer && i == 2);
         }
     }
 }
