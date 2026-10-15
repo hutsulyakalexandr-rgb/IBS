@@ -89,4 +89,16 @@ public class CameraController : MonoBehaviour
         // Rotate the camera around the center of the map
         transform.RotateAround(center, Vector3.up, angle);
     }
+
+    public void RotateRight()
+    {
+        Debug.Log("Right");
+        RotateCamera(90f);
+    }
+
+    public void RotateLeft()
+    {
+        Debug.Log("Left");
+        RotateCamera(-90f);
+    }
 }
