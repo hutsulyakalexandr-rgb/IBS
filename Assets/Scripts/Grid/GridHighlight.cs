@@ -5,10 +5,42 @@ public class GridHighlight : MonoBehaviour
 {
     public GridManager gridManager;
     public Camera mainCamera;
-
     public GridPlayer player;
 
     private Vector2Int currentGridPosition;
+    private SkillDefinition selectedSkill;
+
+    public void SelectedSkill(int slotIndex)
+    {
+        if (player == null)
+            return;
+        
+        Character character = player.GetComponent<Character>();
+
+        if (character == null)
+            return;
+
+        SkillDefinition skill = null;
+
+        if (slotIndex >= 0 && slotIndex < 2)
+        {
+            if (character.baseSkills != null && slotIndex < character.baseSkills.Length)
+                skill = character.baseSkills[slotIndex];
+        }
+        else if (slotIndex == 2)
+        {
+            skill = character.stolenSkill;
+        }
+
+        if (skill == null)
+        {
+            Debug.LogWarning($"[GridHighlight]: No skill assigned to slot {slotIndex} for character {character.Name}.");
+            return;
+        }
+
+        selectedSkill = skill;
+        Debug.Log("Selected skill:" + selectedSkill.Name);
+    }
 
     private void Update()
     {
@@ -21,8 +53,10 @@ public class GridHighlight : MonoBehaviour
 
     private void UpdateHighlight()
     {
-        Vector2 mousePosition = Mouse.current.position.ReadValue();
+        if (Mouse.current == null || mainCamera == null || gridManager == null)
+            return;
 
+        Vector2 mousePosition = Mouse.current.position.ReadValue();
         Ray ray = mainCamera.ScreenPointToRay(mousePosition);
 
         if (Physics.Raycast(ray, out RaycastHit hit))
@@ -72,15 +106,13 @@ public class GridHighlight : MonoBehaviour
             if (targetCharacter.Team == playerCharacter.Team)
                 return;
 
-            SkillDefinition attackSkill = playerCharacter.baseSkills[0];
-
-            if (attackSkill == null)
+            if (selectedSkill == null)
             {
                 Debug.LogWarning("No skill assigned to the first base skill slot!");
                 return;
             }
 
-            if (!IsInAttackRange(target, attackSkill.Range))
+            if (!IsInAttackRange(target, selectedSkill.Range))
             {
                 Debug.Log("Target is out of range!");
                 return;
@@ -93,28 +125,29 @@ public class GridHighlight : MonoBehaviour
                 return;
             }
 
-            int damage = Random.Range(attackSkill.DamageMin, attackSkill.DamageMax + 1);
-            bool isCritical = Random.value < attackSkill.CriticalChance;
+            int damage = Random.Range(selectedSkill.DamageMin, selectedSkill.DamageMax + 1);
+            bool isCritical = Random.value < selectedSkill.CriticalChance;
 
             if (isCritical)
-                damage = Mathf.RoundToInt(damage * attackSkill.CriticalMult);
+                damage = Mathf.RoundToInt(damage * selectedSkill.CriticalMult);
 
             targetCharacter.TakeDamage(damage);
-            Debug.Log("Used " + attackSkill.Name + " on " + targetCharacter.Name + " for " + damage + " damage." + (isCritical ? " Critical hit!" : ""));
+            Debug.Log("Used " + selectedSkill.Name + " on " + targetCharacter.Name + " for " + damage + " damage." + (isCritical ? " Critical hit!" : ""));
             return;
         }
 
-        // If no character occupies this tile, then attemps movement.
+        // Empty tiles allow movement
         if (!gridManager.IsWalkable(currentGridPosition.x, currentGridPosition.y))
             return;
-
+            
         player.MoveToGridPosition(currentGridPosition);
     }
 
     private void SetHightlightColor(Color color)
     {
         Renderer renderer = GetComponent<Renderer>();
-        renderer.material.color = color;
+        if (renderer != null)
+            renderer.material.color = color;
     }
 
     private bool IsInAttackRange(GridPlayer target, int range)

@@ -9,6 +9,11 @@ public class SkillPanelController : MonoBehaviour
     [SerializeField]
     GameObject[] skillPanels = null;
 
+    [SerializeField]
+    private GridHighlight gridHighlight;
+
+    private Button[] buttons;
+
     private Image[] images = null;
     private TMPro.TMP_Text[] texts = null;
 
@@ -22,6 +27,21 @@ public class SkillPanelController : MonoBehaviour
         {
             images[i] = skillPanels[i].transform.Find("Image").GetComponent<Image>();
             texts[i] = skillPanels[i].GetComponentInChildren<TMPro.TMP_Text>();
+        }
+
+        buttons = new Button[skillPanels.Length];
+        for (var i = 0; i < skillPanels.Length; ++i)
+        {
+            buttons[i] = skillPanels[i].GetComponent<Button>();
+            if (buttons[i] == null)
+            {
+                Debug.LogWarning($"[SkillPanelController]: No Button component found on skill panel {i}");
+                continue;
+            }
+
+            int slotIndex = i;
+
+            buttons[i].onClick.AddListener(() => gridHighlight.SelectedSkill(slotIndex));
         }
     }
 
