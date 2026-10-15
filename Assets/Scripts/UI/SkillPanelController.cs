@@ -72,9 +72,26 @@ public class SkillPanelController : MonoBehaviour
             Clear();
             return;
         }
+
+        bool isPlayer = character.Controller is PlayerController;
+
         for (int i = 0; i < skillPanels.Length; ++i)
         {
-            SetPanel(i, character.skills[i], character.Controller is PlayerController);
+            SkillDefinition skill = null;
+
+            if (i < 2)
+            {
+                // First two panels display the character's base skills
+                if (character.baseSkills != null && i < character.baseSkills.Length)
+                    skill = character.baseSkills[i];
+            }
+            else if (i == 2 && isPlayer)
+            {
+                // Third panel displays the player's personal stolen skill
+                skill = character.stolenSkill;
+            }
+
+            SetPanel(i, skill, isPlayer && i == 2);
         }
     }
 }

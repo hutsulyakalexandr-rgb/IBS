@@ -10,8 +10,6 @@ public class GridHighlight : MonoBehaviour
 
     private Vector2Int currentGridPosition;
 
-    public SkillDefinition basicAttack;
-
     private void Update()
     {
 
@@ -74,13 +72,15 @@ public class GridHighlight : MonoBehaviour
             if (targetCharacter.Team == playerCharacter.Team)
                 return;
 
-            if (basicAttack == null)
+            SkillDefinition attackSkill = playerCharacter.baseSkills[0];
+
+            if (attackSkill == null)
             {
-                Debug.LogWarning("No basic attack skill assigned!");
+                Debug.LogWarning("No skill assigned to the first base skill slot!");
                 return;
             }
 
-            if (!IsInAttackRange(target, basicAttack.Range))
+            if (!IsInAttackRange(target, attackSkill.Range))
             {
                 Debug.Log("Target is out of range!");
                 return;
@@ -93,14 +93,14 @@ public class GridHighlight : MonoBehaviour
                 return;
             }
 
-            int damage = Random.Range(basicAttack.DamageMin, basicAttack.DamageMax + 1);
-            bool isCritical = Random.value < basicAttack.CriticalChance;
+            int damage = Random.Range(attackSkill.DamageMin, attackSkill.DamageMax + 1);
+            bool isCritical = Random.value < attackSkill.CriticalChance;
 
             if (isCritical)
-                damage = Mathf.RoundToInt(damage * basicAttack.CriticalMult);
+                damage = Mathf.RoundToInt(damage * attackSkill.CriticalMult);
 
             targetCharacter.TakeDamage(damage);
-            Debug.Log("Used " + basicAttack.Name + " on " + targetCharacter.Name + " for " + damage + " damage." + (isCritical ? " Critical hit!" : ""));
+            Debug.Log("Used " + attackSkill.Name + " on " + targetCharacter.Name + " for " + damage + " damage." + (isCritical ? " Critical hit!" : ""));
             return;
         }
 

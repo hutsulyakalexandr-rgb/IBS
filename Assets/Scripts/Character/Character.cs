@@ -18,7 +18,11 @@ public class Character : MonoBehaviour
     // The monobehavior is responsible for determining what entities are in range and assigning damage
     // We need an additional data structure or loose ints to hold cooldown/cast time progress
 
-    public SkillDefinition[] skills = new SkillDefinition[3];
+    [Header("Base Skills")]
+    public SkillDefinition[] baseSkills = new SkillDefinition[2];
+
+    [Header("Stolen Skill")]
+    public SkillDefinition stolenSkill;
 
     public int CurrentHP
     {

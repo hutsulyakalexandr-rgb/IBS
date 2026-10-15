@@ -1382,10 +1382,10 @@ MonoBehaviour:
   Team: 1
   Initiative: 50
   portrait: {fileID: 0}
-  skills:
+  baseSkills:
+  - {fileID: 11400000, guid: 34ae5acd9091e3841807e3aa400fbf03, type: 2}
   - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
+  stolenSkill: {fileID: 0}
   currentHP: 10
   maxHP: 10
 --- !u!114 &440419494
@@ -1867,7 +1867,6 @@ MonoBehaviour:
   gridManager: {fileID: 1931894531}
   mainCamera: {fileID: 330585545}
   player: {fileID: 440419488}
-  basicAttack: {fileID: 11400000, guid: 34ae5acd9091e3841807e3aa400fbf03, type: 2}
 --- !u!64 &891994752
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -3524,10 +3523,10 @@ MonoBehaviour:
   Team: 2
   Initiative: 50
   portrait: {fileID: 0}
-  skills:
+  baseSkills:
+  - {fileID: 11400000, guid: ead1c610c392cd149b315ff22c07ce66, type: 2}
   - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
+  stolenSkill: {fileID: 0}
   currentHP: 10
   maxHP: 10
 --- !u!114 &1352768052
@@ -3641,7 +3640,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e9a813f7d2259aa47bdab25566bafbb6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NpcController
-  attackDamage: 3
+  attackSkill: {fileID: 11400000, guid: ead1c610c392cd149b315ff22c07ce66, type: 2}
 --- !u!1 &1428432591
 GameObject:
   m_ObjectHideFlags: 0

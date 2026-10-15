@@ -12,12 +12,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a56e351897e60c248ba5e92c60387a97, type: 3}
   m_Name: Basic Enemy Attack
   m_EditorClassIdentifier: Assembly-CSharp::SkillDefinition
-  Name: 
+  Name: Basic Enemy Attack
   Description: 
   Image: {fileID: 0}
-  DamageMin: 0
-  DamageMax: 0
-  CriticalChance: 0
+  DamageMin: 2
+  DamageMax: 4
+  CriticalChance: 0.05
   CriticalMult: 1.5
   CastTime: 0
   LifeTime: 1
