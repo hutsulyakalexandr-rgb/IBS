@@ -2,6 +2,7 @@ using Assets.Scripts;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.UIElements;
 using static UnityEngine.Rendering.DebugUI;
 
 public class Character : MonoBehaviour
@@ -12,6 +13,8 @@ public class Character : MonoBehaviour
     public Sprite portrait = null;
     public ITurnActor Controller { get; private set; }
     public bool IsDefeated => CurrentHP <= 0;
+
+    private Animator animationController = null;
 
     // The character has a set of SkillDefinitions.
     // Using a skill should instantiate a Skill monobehavior that has a ref to the def
@@ -29,6 +32,11 @@ public class Character : MonoBehaviour
         set
         {
             currentHP = Mathf.Clamp(value, 0, maxHP);
+            if (currentHP == 0)
+            {
+                StartCoroutine(Die());
+            }
+
         }
         get
         {
@@ -57,6 +65,7 @@ public class Character : MonoBehaviour
     private void Awake()
     {
         Controller = GetComponent<ITurnActor>();
+        animationController = GetComponentInChildren<Animator>();
     }
 
     public bool IsAlly(Character other)
@@ -101,5 +110,41 @@ public class Character : MonoBehaviour
 
             Debug.Log($"[Character]: {Name} has been defeated!");
         }
+    }
+
+    public IEnumerator Die()
+    {
+        animationController?.SetBool("dead", true);
+
+        SkinnedMeshRenderer[] renderers = GetComponentsInChildren<SkinnedMeshRenderer>();
+
+        yield return new WaitForSeconds(5f);
+
+        float percentComplete = 0.0f;
+
+        Vector3 startScale = transform.localScale;
+
+        const float DeathTimeSeconds = 5.0f;
+        const int CallsPerSecond = 10; // Higher number for smoother transitions
+        const int TotalCalls = (int)(CallsPerSecond * DeathTimeSeconds);
+
+        for (int i = 0; i < TotalCalls; ++i)
+        {
+            percentComplete += 1.0f / TotalCalls;
+
+            Color c = renderers[0].materials[0].color;
+            c.a = Mathf.Lerp(1, 0, percentComplete);
+
+            foreach (SkinnedMeshRenderer renderer in renderers)
+            {
+                renderer.materials[0].color = c;                
+            }
+            transform.localScale = Vector3.Lerp(startScale, Vector3.zero, percentComplete);
+
+            yield return new WaitForSeconds(1.0f / CallsPerSecond);
+        }
+
+        // Don't destroy the gameobject in case we need it? example, to select a skill to steal?
+        gameObject.SetActive(false);
     }
 }

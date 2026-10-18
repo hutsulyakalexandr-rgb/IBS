@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SkillDefinition
   Name: Basic Enemy Attack
   Description: 
-  Image: {fileID: 0}
+  Image: {fileID: 21300000, guid: 2531e15fe967a354d9d28c9cfc1d71ca, type: 3}
   DamageMin: 2
   DamageMax: 4
   CriticalChance: 0.05
