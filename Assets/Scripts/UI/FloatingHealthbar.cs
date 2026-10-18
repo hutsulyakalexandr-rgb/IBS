@@ -18,7 +18,8 @@ public class FloatingHealthbar : MonoBehaviour
     void Update()
     {
         // If the target character was never set or has been removed from the scene, then remove self
-        if (Owner == null)
+        // Also remove if the owner is no longer active (currently indicating it has died)
+        if (Owner == null || !Owner.gameObject.activeSelf)
         {
             Destroy(gameObject);
             return;
