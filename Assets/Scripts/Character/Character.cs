@@ -27,6 +27,10 @@ public class Character : MonoBehaviour
     [Header("Stolen Skill")]
     public SkillDefinition stolenSkill;
 
+    // The attack animation moves the character. This should be checked that it is
+    // false before attempting a legitimate move otherwise issues may occur
+    public bool Attacking { get; private set; } = false;
+
     public int CurrentHP
     {
         set
@@ -112,6 +116,51 @@ public class Character : MonoBehaviour
         }
     }
 
+    public void DoAttack()
+    {
+        StartCoroutine(PlayAttackAnim());
+    }
+
+    private IEnumerator PlayAttackAnim()
+    {
+        // Prevent double attacks which could introduce position drift if
+        // the second attacks startpos is midway through the first
+        if (Attacking)
+        {
+            yield break;
+        }
+
+        Attacking = true;
+
+        const float AttackDuration = 0.2f;
+        const float AttackDistance = 0.5f; // half a unit distance
+
+        Vector3 startPos = transform.position;
+        Vector3 destinationPos = startPos + (transform.forward * AttackDistance);
+        
+        yield return StartCoroutine(AttackSlideAnim(startPos, destinationPos, AttackDuration));
+        yield return StartCoroutine(AttackSlideAnim(destinationPos, startPos, AttackDuration));
+
+        Attacking = false;
+    }
+
+    private IEnumerator AttackSlideAnim(Vector3 from, Vector3 to, float duration)
+    {
+        float timeAccrued = 0f;
+
+        // slide for some time
+        while (true)
+        {
+            timeAccrued += Time.deltaTime;
+            transform.position = Vector3.Lerp(from, to, timeAccrued / duration);
+            if (timeAccrued >= duration)
+            {
+                break;
+            }
+            yield return new WaitForFixedUpdate();
+        }
+    }
+
     public IEnumerator Die()
     {
         animationController?.SetBool("dead", true);
@@ -139,7 +188,7 @@ public class Character : MonoBehaviour
             {
                 renderer.materials[0].color = c;                
             }
-            transform.localScale = Vector3.Lerp(startScale, Vector3.zero, percentComplete);
+            //transform.localScale = Vector3.Lerp(startScale, Vector3.zero, percentComplete);
 
             yield return new WaitForSeconds(1.0f / CallsPerSecond);
         }

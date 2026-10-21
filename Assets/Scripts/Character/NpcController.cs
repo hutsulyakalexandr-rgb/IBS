@@ -250,6 +250,8 @@ public class NpcController : MonoBehaviour, ITurnActor
             return;
         }
 
+        self.DoAttack();
+
         // Random damage between the minimum and maximum, inclusive.
         int damage = Random.Range(attackSkill.DamageMin, attackSkill.DamageMax + 1);
 
