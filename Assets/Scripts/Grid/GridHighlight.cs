@@ -126,7 +126,7 @@ public class GridHighlight : MonoBehaviour
             }
 
             // Rotate the player towards the target
-            // TODO: implement rotation
+            playerCharacter.transform.LookAt(targetCharacter.transform.position);
             playerCharacter.DoAttack();
 
             int damage = Random.Range(selectedSkill.DamageMin, selectedSkill.DamageMax + 1);
