@@ -250,7 +250,9 @@ public class NpcController : MonoBehaviour, ITurnActor
             return;
         }
 
-        transform.LookAt(target.transform.position);
+        Vector3 lookPos = target.transform.position;
+        lookPos.y = 0;
+        self.transform.LookAt(lookPos);
         self.DoAttack();
 
         // Random damage between the minimum and maximum, inclusive.
