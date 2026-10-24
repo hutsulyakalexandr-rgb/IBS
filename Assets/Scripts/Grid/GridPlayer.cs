@@ -16,6 +16,8 @@ public class GridPlayer : MonoBehaviour
     public int gridX = 0;
     public int gridY = 0;
 
+    public Vector2Int GridPosition => new Vector2Int(gridX, gridY);
+
     public float moveSpeed = 5;
     private int movementPoints;
     public int movementPointsPerTurn = 5;

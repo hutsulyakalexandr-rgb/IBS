@@ -1,0 +1,90 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+public enum AreaShape
+{
+    Single, // Only the target cell
+    Square, // Square around the target cell. Size 1 is 3x3, 2 is 5x5, etc
+    Ring,   // Square around the target cell without the center
+    Line,   // Straight line out from the caster towards the target cell. Size is the length
+    Sweep   // 90 degree cone out from the caster towards the target cell. Size 1 is the 3 cells in front
+}
+
+// Works out which cells a skill hits.
+// Line and Sweep are aimed from the caster, snapped to the nearest of the 8 grid directions
+public static class SkillArea
+{
+    public static List<Vector2Int> GetCells(AreaShape shape, int size, Vector2Int casterCell, Vector2Int targetCell, GridManager gridManager)
+    {
+        List<Vector2Int> cells = new List<Vector2Int>();
+
+        switch (shape)
+        {
+            case AreaShape.Single:
+                cells.Add(targetCell);
+                break;
+
+            case AreaShape.Square:
+            case AreaShape.Ring:
+                for (int dx = -size; dx <= size; ++dx)
+                {
+                    for (int dy = -size; dy <= size; ++dy)
+                    {
+                        if (shape == AreaShape.Ring && dx == 0 && dy == 0)
+                            continue;
+
+                        cells.Add(targetCell + new Vector2Int(dx, dy));
+                    }
+                }
+                break;
+
+            case AreaShape.Line:
+            {
+                Vector2Int direction = GetDirection(casterCell, targetCell);
+
+                for (int i = 1; i <= size; ++i)
+                    cells.Add(casterCell + direction * i);
+                break;
+            }
+
+            case AreaShape.Sweep:
+            {
+                Vector2 direction = ((Vector2)GetDirection(casterCell, targetCell)).normalized;
+
+                for (int dx = -size; dx <= size; ++dx)
+                {
+                    for (int dy = -size; dy <= size; ++dy)
+                    {
+                        if (dx == 0 && dy == 0)
+                            continue;
+
+                        // Small tolerance so cells exactly on the 45 degree edge are included
+                        if (Vector2.Angle(direction, new Vector2(dx, dy)) <= 45.01f)
+                            cells.Add(casterCell + new Vector2Int(dx, dy));
+                    }
+                }
+                break;
+            }
+        }
+
+        cells.RemoveAll(cell => !gridManager.IsValidGridPosition(cell.x, cell.y));
+        return cells;
+    }
+
+    // Snaps the direction from one cell to another to the nearest of the 8 grid directions
+    public static Vector2Int GetDirection(Vector2Int from, Vector2Int to)
+    {
+        Vector2Int delta = to - from;
+
+        if (delta == Vector2Int.zero)
+            return Vector2Int.zero;
+
+        float angle = Mathf.Atan2(delta.y, delta.x);
+        int octant = Mathf.RoundToInt(angle / (Mathf.PI / 4f));
+
+        return new Vector2Int(
+            Mathf.RoundToInt(Mathf.Cos(octant * Mathf.PI / 4f)),
+            Mathf.RoundToInt(Mathf.Sin(octant * Mathf.PI / 4f))
+        );
+    }
+}

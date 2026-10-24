@@ -15,8 +15,8 @@ MonoBehaviour:
   Name: Raise Shield
   Description: Raise shield. Negates 50% of next attack's damage.
   Image: {fileID: 21300000, guid: a42b3b2bb82524b4c9e97aca1cb294fe, type: 3}
-  DamageMin: 0
-  DamageMax: 0
+  MagnitudeMin: 0
+  MagnitudeMax: 0
   CriticalChance: 0
   CriticalMult: 1.5
   CastTime: 0

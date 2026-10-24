@@ -108,11 +108,7 @@ public class SkillPanelController : MonoBehaviour
         }
 
         images[i].sprite = def.Image;
-        string text = def.Description
-            .Replace("{DMG_MIN}", def.DamageMin.ToString())
-            .Replace("{DMG_MAX}", def.DamageMax.ToString());
-
-        texts[i].text = text;
+        texts[i].text = def.GetFormattedDescription();
     }
 
     public void Refresh(Character character)

@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -21,6 +22,8 @@ public class GridHighlight : MonoBehaviour
     private Character timelinePreviewCharacter;
     private bool lastTimelinePreviewState;
     private PathVisualizer activePathVisualizer;
+
+    private bool isUsingSkill = false;
 
     public int SelectedSkillSlot => selectedSkillSlot;
 
@@ -149,9 +152,9 @@ public class GridHighlight : MonoBehaviour
                 Character targetCharacter = target.GetComponent<Character>();
                 previewDoubleAction = selectedSkill != null
                     && targetCharacter != null
-                    && targetCharacter.Team != inputCharacter.Team
                     && player.ActionPoints <= 0
-                    && IsInAttackRange(target, selectedSkill.Range);
+                    && selectedSkill.IsValidTarget(inputCharacter, targetCharacter)
+                    && selectedSkill.IsInRange(player, currentGridPosition);
             }
             else if (gridManager.IsWalkable(currentGridPosition.x, currentGridPosition.y))
             {
@@ -281,73 +284,58 @@ public class GridHighlight : MonoBehaviour
     // What happens when you select the tile
     private void SelectTile()
     {
-        // Check whatever player is still moving or selected destination out of grid bounds
-        if (player == null || player.IsMoving())
+        // Check whatever player is still moving/using a skill or selected destination out of grid bounds
+        if (player == null || player.IsMoving() || isUsingSkill)
             return;
         if (!gridManager.IsValidGridPosition(currentGridPosition.x, currentGridPosition.y))
             return;
 
-        // Look for a character occupying the selected tile
-        GridPlayer[] characters = FindObjectsByType<GridPlayer>();
-
-        foreach (GridPlayer target in characters)
+        // With a skill selected, clicks aim the skill. Otherwise they move
+        if (selectedSkill != null)
         {
-            if (target == player)
-                continue;
-            if (target.gridX != currentGridPosition.x || target.gridY != currentGridPosition.y)
-                continue;
-
-            Character targetCharacter = target.GetComponent<Character>();
-            Character playerCharacter = player.GetComponent<Character>();
-
-            if (targetCharacter == null || playerCharacter == null)
-                return;
-
-            // Only attacks enemies.
-            if (targetCharacter.Team == playerCharacter.Team)
-                return;
-
-            if (selectedSkill == null)
-            {
-                Debug.LogWarning("No skill assigned to the first base skill slot!");
-                return;
-            }
-
-            if (!IsInAttackRange(target, selectedSkill.Range))
-            {
-                Debug.Log("Target is out of range!");
-                return;
-            }
-
-            // Spend an action point before dealing damage.
-            if (!player.SpendActionPoint())
-            {
-                Debug.Log("No action points remaining!");
-                return;
-            }
-
-            // Rotate the player towards the target
-            Vector3 lookPos = targetCharacter.transform.position;
-            lookPos.y = 0;
-            playerCharacter.transform.LookAt(lookPos);
-            playerCharacter.DoAttack();
-
-            int damage = Random.Range(selectedSkill.DamageMin, selectedSkill.DamageMax + 1);
-            bool isCritical = Random.value < selectedSkill.CriticalChance;
-
-            if (isCritical)
-                damage = Mathf.RoundToInt(damage * selectedSkill.CriticalMult);
-
-            targetCharacter.TakeDamage(damage, playerCharacter);
-            Debug.Log("Used " + selectedSkill.Name + " on " + targetCharacter.Name + " for " + damage + " damage." + (isCritical ? " Critical hit!" : ""));
+            TryUseSelectedSkill();
             return;
         }
 
         // Empty tiles allow movement
         if (!gridManager.IsWalkable(currentGridPosition.x, currentGridPosition.y))
             return;
-            
+        if (gridManager.IsOccupied(currentGridPosition.x, currentGridPosition.y))
+            return;
+
         player.MoveToGridPosition(currentGridPosition);
+    }
+
+    private void TryUseSelectedSkill()
+    {
+        Character playerCharacter = player.GetComponent<Character>();
+        Character targetCharacter = gridManager.GetCharacterAt(currentGridPosition.x, currentGridPosition.y);
+
+        if (playerCharacter == null)
+            return;
+
+        if (!selectedSkill.IsValidTarget(playerCharacter, targetCharacter))
+        {
+            Debug.Log($"Not a valid target for {selectedSkill.Name}!");
+            return;
+        }
+
+        if (!selectedSkill.IsInRange(player, currentGridPosition))
+        {
+            Debug.Log("Target is out of range!");
+            return;
+        }
+
+        // Spend an action point before using the skill.
+        if (!player.SpendActionPoint())
+        {
+            Debug.Log("No action points remaining!");
+            return;
+        }
+
+        StartCoroutine(UseSkill(selectedSkill, playerCharacter, currentGridPosition, targetCharacter));
+        selectedSkill = null;
+        selectedSkillSlot = -1;
     }
 
     private void SetHightlightColor(Color color)
@@ -357,12 +345,11 @@ public class GridHighlight : MonoBehaviour
             renderer.material.color = color;
     }
 
-    private bool IsInAttackRange(GridPlayer target, int range)
+    // Blocks input until the skill has finished playing out
+    private IEnumerator UseSkill(SkillDefinition skill, Character caster, Vector2Int targetCell, Character target)
     {
-        int dx = Mathf.Abs(target.gridX - player.gridX);
-        int dy = Mathf.Abs(target.gridY - player.gridY);
-
-        // Diagonal movement counst as one tile.
-        return Mathf.Max(dx, dy) <= range && (dx != 0 || dy != 0);
+        isUsingSkill = true;
+        yield return skill.Use(caster, targetCell, target);
+        isUsingSkill = false;
     }
 }

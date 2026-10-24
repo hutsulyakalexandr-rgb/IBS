@@ -15,8 +15,8 @@ MonoBehaviour:
   Name: Basic Attack
   Description: 
   Image: {fileID: 21300000, guid: 4b5c3887b0bad8548a4414947f05a7ba, type: 3}
-  DamageMin: 1
-  DamageMax: 3
+  MagnitudeMin: 1
+  MagnitudeMax: 3
   CriticalChance: 0.1
   CriticalMult: 1.5
   CastTime: 0

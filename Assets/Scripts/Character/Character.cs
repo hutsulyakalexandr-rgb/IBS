@@ -9,6 +9,7 @@ public class Character : MonoBehaviour
 {
     public string Name = "";
     public Team Team = Team.Unassigned;
+    public Archetype Archetype = Archetype.None;
     public int Initiative = Constants.BaseInitiative;
     public Sprite portrait = null;
     public ITurnActor Controller { get; private set; }
