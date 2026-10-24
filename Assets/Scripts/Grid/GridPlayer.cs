@@ -87,6 +87,30 @@ public class GridPlayer : MonoBehaviour
         MoveAlongPath();
     }
 
+    public List<Vector2Int> GetReachablePositions()
+    {
+        List<Vector2Int> reachablePositions = new List<Vector2Int>();
+        if (movementPoints <= 0)
+            return reachablePositions;
+
+        Vector2Int startPosition = new Vector2Int(gridX, gridY);
+        for (int x = Mathf.Max(0, gridX - movementPoints); x <= Mathf.Min(gridManager.width - 1, gridX + movementPoints); x++)
+        {
+            for (int y = Mathf.Max(0, gridY - movementPoints); y <= Mathf.Min(gridManager.height - 1, gridY + movementPoints); y++)
+            {
+                Vector2Int destination = new Vector2Int(x, y);
+                if (destination == startPosition)
+                    continue;
+
+                List<Vector2Int> path = pathfinder.FindPath(startPosition, destination);
+                if (path.Count > 0 && path.Count <= movementPoints)
+                    reachablePositions.Add(destination);
+            }
+        }
+
+        return reachablePositions;
+    }
+
     // This get the action cost; not A* search cost
     private int GetPathCost(List<Vector2Int> path)
     {

@@ -7,8 +7,15 @@ public class GridHighlight : MonoBehaviour
     public Camera mainCamera;
     public GridPlayer player;
 
+    public ReachableTileOverlay reachableTileOverlay;
+
     private Vector2Int currentGridPosition;
     private SkillDefinition selectedSkill;
+
+    private void Start()
+    {
+        reachableTileOverlay.Initialize(gridManager, player);
+    }
 
     public void SelectedSkill(int slotIndex)
     {
@@ -44,11 +51,16 @@ public class GridHighlight : MonoBehaviour
 
     private void Update()
     {
-
+        reachableTileOverlay.Refresh();
         UpdateHighlight();
 
-        if (Mouse.current.leftButton.wasPressedThisFrame)
+        if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
             SelectTile();
+    }
+
+    private void OnDisable()
+    {
+        reachableTileOverlay.Hide();
     }
 
     private void UpdateHighlight()
@@ -68,7 +80,8 @@ public class GridHighlight : MonoBehaviour
             // Checks whatever position is inside grid or not
             if (!gridManager.IsValidGridPosition(GridPosition.x, GridPosition.y)) // If position is outside grid
                 SetHightlightColor(Color.red);
-            else if (!gridManager.IsWalkable(GridPosition.x, GridPosition.y))       // If position is blocked
+            else if (!gridManager.IsWalkable(GridPosition.x, GridPosition.y) ||
+                     !reachableTileOverlay.IsReachable(GridPosition))
                 SetHightlightColor(Color.red);
             else
                 SetHightlightColor(Color.green);
