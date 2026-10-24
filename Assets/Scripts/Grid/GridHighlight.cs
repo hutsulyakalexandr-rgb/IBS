@@ -11,6 +11,8 @@ public class GridHighlight : MonoBehaviour
     public Camera mainCamera;
     public GridPlayer player;
 
+    public ReachableTileOverlay reachableTileOverlay;
+
     private Vector2Int currentGridPosition;
     private SkillDefinition selectedSkill;
     private int selectedSkillSlot = -1;
@@ -63,6 +65,8 @@ public class GridHighlight : MonoBehaviour
     private void Update()
     {
         SyncPlayerWithTurn();
+        if (reachableTileOverlay != null && player != null)
+            reachableTileOverlay.Refresh();
         UpdateHighlight();
         UpdateDoubleActionPreview();
 
@@ -118,6 +122,13 @@ public class GridHighlight : MonoBehaviour
             ? currentCharacter.GetComponent<GridPlayer>()
             : null;
         activePathVisualizer = player != null ? player.pathVisualizer : null;
+
+        if (reachableTileOverlay != null)
+        {
+            reachableTileOverlay.Hide();
+            if (player != null)
+                reachableTileOverlay.Initialize(gridManager, player);
+        }
     }
 
     private void UpdateDoubleActionPreview()
@@ -199,6 +210,12 @@ public class GridHighlight : MonoBehaviour
         }
 
         return false;
+    }
+
+    private void OnDisable()
+    {
+        if (reachableTileOverlay != null)
+            reachableTileOverlay.Hide();
     }
 
     private void UpdateHighlight()
