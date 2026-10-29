@@ -24,6 +24,9 @@ public class Character : MonoBehaviour
     [Header("Stolen Skill")]
     public SkillDefinition stolenSkill;
 
+    ["Skill Dropped On Defeat"]
+    punlic SkillDefinition stealableSkill;
+
     public int CurrentHP
     {
         set
@@ -92,6 +95,12 @@ public class Character : MonoBehaviour
 
         if (IsDefeated)
         {
+            if (attacker != null && attacker.Team == Team.Player && Team != Team.Player && stealableSkill != null)
+            {
+                attacker.stolenSkill = stealableSkill;
+                Debug.Log($"[{attacker.name}] stole {stealableSkill.Name} from [{name}]!");
+            }
+
             CharacterManager manager = FindAnyObjectByType<CharacterManager>();
 
             if (manager != null)
