@@ -44,11 +44,30 @@ public class GridHighlight : MonoBehaviour
 
     private void Update()
     {
-
         UpdateHighlight();
 
-        if (Mouse.current.leftButton.wasPressedThisFrame)
-            SelectTile();
+        if (Mouse.current != null)
+        {
+            if (Mouse.current.rightButton.wasPressedThisFrame)
+                DeselectSkill();
+            else if (Mouse.current.leftButton.wasPressedThisFrame)
+                SelectTile();
+        }
+
+        if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+            DeselectSkill();
+
+        if (Gamepad.current != null && Gamepad.current.buttonEast.wasPressedThisFrame)
+            DeselectSkill();
+    }
+
+    private void DeselectSkill()
+    {
+        if (selectedSkill == null)
+            return;
+
+        Debug.Log($"Deselected skill: {selectedSkill.Name}");
+        selectedSkill = null;
     }
 
     private void UpdateHighlight()
