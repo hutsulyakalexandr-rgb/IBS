@@ -2,6 +2,7 @@ using Assets.Scripts;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.UIElements;
 using static UnityEngine.Rendering.DebugUI;
 
 public class Character : MonoBehaviour
@@ -12,6 +13,8 @@ public class Character : MonoBehaviour
     public Sprite portrait = null;
     public ITurnActor Controller { get; private set; }
     public bool IsDefeated => CurrentHP <= 0;
+
+    private Animator animationController = null;
 
     // The character has a set of SkillDefinitions.
     // Using a skill should instantiate a Skill monobehavior that has a ref to the def
@@ -24,14 +27,23 @@ public class Character : MonoBehaviour
     [Header("Stolen Skill")]
     public SkillDefinition stolenSkill;
 
-    ["Skill Dropped On Defeat"]
-    punlic SkillDefinition stealableSkill;
+    [Header("Skill Dropped On Defeat")]
+    public SkillDefinition stealableSkill;
+
+    // The attack animation moves the character. This should be checked that it is
+    // false before attempting a legitimate move otherwise issues may occur
+    public bool Attacking { get; private set; } = false;
 
     public int CurrentHP
     {
         set
         {
             currentHP = Mathf.Clamp(value, 0, maxHP);
+            if (currentHP == 0)
+            {
+                StartCoroutine(Die());
+            }
+
         }
         get
         {
@@ -60,6 +72,7 @@ public class Character : MonoBehaviour
     private void Awake()
     {
         Controller = GetComponent<ITurnActor>();
+        animationController = GetComponentInChildren<Animator>();
     }
 
     public bool IsAlly(Character other)
@@ -84,7 +97,7 @@ public class Character : MonoBehaviour
         Initiative = Mathf.Max(0, Initiative - amount);
     }
 
-    public void TakeDamage(int damage)
+    public void TakeDamage(int damage, Character attacker = null)
     {
         if (IsDefeated || damage <= 0)
             return;
@@ -110,5 +123,86 @@ public class Character : MonoBehaviour
 
             Debug.Log($"[Character]: {Name} has been defeated!");
         }
+    }
+
+    public void DoAttack()
+    {
+        StartCoroutine(PlayAttackAnim());
+    }
+
+    private IEnumerator PlayAttackAnim()
+    {
+        // Prevent double attacks which could introduce position drift if
+        // the second attacks startpos is midway through the first
+        if (Attacking)
+        {
+            yield break;
+        }
+
+        Attacking = true;
+
+        const float AttackDuration = 0.2f;
+        const float AttackDistance = 0.5f; // half a unit distance
+
+        Vector3 startPos = transform.position;
+        Vector3 destinationPos = startPos + (transform.forward * AttackDistance);
+        
+        yield return StartCoroutine(AttackSlideAnim(startPos, destinationPos, AttackDuration));
+        yield return StartCoroutine(AttackSlideAnim(destinationPos, startPos, AttackDuration));
+
+        Attacking = false;
+    }
+
+    private IEnumerator AttackSlideAnim(Vector3 from, Vector3 to, float duration)
+    {
+        float timeAccrued = 0f;
+
+        // slide for some time
+        while (true)
+        {
+            timeAccrued += Time.deltaTime;
+            transform.position = Vector3.Lerp(from, to, timeAccrued / duration);
+            if (timeAccrued >= duration)
+            {
+                break;
+            }
+            yield return new WaitForFixedUpdate();
+        }
+    }
+
+    public IEnumerator Die()
+    {
+        animationController?.SetBool("dead", true);
+
+        SkinnedMeshRenderer[] renderers = GetComponentsInChildren<SkinnedMeshRenderer>();
+
+        yield return new WaitForSeconds(5f);
+
+        float percentComplete = 0.0f;
+
+        Vector3 startScale = transform.localScale;
+
+        const float DeathTimeSeconds = 5.0f;
+        const int CallsPerSecond = 10; // Higher number for smoother transitions
+        const int TotalCalls = (int)(CallsPerSecond * DeathTimeSeconds);
+
+        for (int i = 0; i < TotalCalls; ++i)
+        {
+            percentComplete += 1.0f / TotalCalls;
+
+            Color c = renderers[0].materials[0].color;
+            c.a = Mathf.Lerp(1, 0, percentComplete);
+
+            foreach (SkinnedMeshRenderer renderer in renderers)
+            {
+                renderer.materials[0].color = c;                
+            }
+            //transform.localScale = Vector3.Lerp(startScale, Vector3.zero, percentComplete);
+
+            yield return new WaitForSeconds(1.0f / CallsPerSecond);
+        }
+
+        // Don't destroy the gameobject in case we need it? example, to select a skill to steal?
+        gameObject.SetActive(false);
     }
 }

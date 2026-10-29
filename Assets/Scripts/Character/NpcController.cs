@@ -250,6 +250,11 @@ public class NpcController : MonoBehaviour, ITurnActor
             return;
         }
 
+        Vector3 lookPos = target.transform.position;
+        lookPos.y = 0;
+        self.transform.LookAt(lookPos);
+        self.DoAttack();
+
         // Random damage between the minimum and maximum, inclusive.
         int damage = Random.Range(attackSkill.DamageMin, attackSkill.DamageMax + 1);
 
@@ -259,7 +264,7 @@ public class NpcController : MonoBehaviour, ITurnActor
         if (isCritical)
             damage = Mathf.RoundToInt(damage * attackSkill.CriticalMult);
 
-        target.TakeDamage(damage);
+        target.TakeDamage(damage, self);
 
         string criticalText = isCritical ? " CRITICAL!" : "";
 

@@ -125,6 +125,12 @@ public class GridHighlight : MonoBehaviour
                 return;
             }
 
+            // Rotate the player towards the target
+            Vector3 lookPos = targetCharacter.transform.position;
+            lookPos.y = 0;
+            playerCharacter.transform.LookAt(lookPos);
+            playerCharacter.DoAttack();
+
             int damage = Random.Range(selectedSkill.DamageMin, selectedSkill.DamageMax + 1);
             bool isCritical = Random.value < selectedSkill.CriticalChance;
 
