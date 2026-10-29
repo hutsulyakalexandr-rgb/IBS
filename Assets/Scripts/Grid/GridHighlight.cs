@@ -137,7 +137,7 @@ public class GridHighlight : MonoBehaviour
             if (isCritical)
                 damage = Mathf.RoundToInt(damage * selectedSkill.CriticalMult);
 
-            targetCharacter.TakeDamage(damage);
+            targetCharacter.TakeDamage(damage, playerCharacter);
             Debug.Log("Used " + selectedSkill.Name + " on " + targetCharacter.Name + " for " + damage + " damage." + (isCritical ? " Critical hit!" : ""));
             return;
         }

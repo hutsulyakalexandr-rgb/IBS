@@ -27,6 +27,9 @@ public class Character : MonoBehaviour
     [Header("Stolen Skill")]
     public SkillDefinition stolenSkill;
 
+    [Header("Skill Dropped On Defeat")]
+    public SkillDefinition stealableSkill;
+
     // The attack animation moves the character. This should be checked that it is
     // false before attempting a legitimate move otherwise issues may occur
     public bool Attacking { get; private set; } = false;
@@ -94,7 +97,7 @@ public class Character : MonoBehaviour
         Initiative = Mathf.Max(0, Initiative - amount);
     }
 
-    public void TakeDamage(int damage)
+    public void TakeDamage(int damage, Character attacker = null)
     {
         if (IsDefeated || damage <= 0)
             return;
@@ -105,6 +108,12 @@ public class Character : MonoBehaviour
 
         if (IsDefeated)
         {
+            if (attacker != null && attacker.Team == Team.Player && Team != Team.Player && stealableSkill != null)
+            {
+                attacker.stolenSkill = stealableSkill;
+                Debug.Log($"[{attacker.name}] stole {stealableSkill.Name} from [{name}]!");
+            }
+
             CharacterManager manager = FindAnyObjectByType<CharacterManager>();
 
             if (manager != null)

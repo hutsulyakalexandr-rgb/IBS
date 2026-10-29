@@ -264,7 +264,7 @@ public class NpcController : MonoBehaviour, ITurnActor
         if (isCritical)
             damage = Mathf.RoundToInt(damage * attackSkill.CriticalMult);
 
-        target.TakeDamage(damage);
+        target.TakeDamage(damage, self);
 
         string criticalText = isCritical ? " CRITICAL!" : "";
 
