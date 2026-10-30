@@ -1,5 +1,8 @@
+using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
+using UnityEngine.UI;
 
 public class GridHighlight : MonoBehaviour
 {
@@ -50,12 +53,16 @@ public class GridHighlight : MonoBehaviour
         {
             if (Mouse.current.rightButton.wasPressedThisFrame)
                 DeselectSkill();
-            else if (Mouse.current.leftButton.wasPressedThisFrame)
+            else if (Mouse.current.leftButton.wasPressedThisFrame
+                && !IsPointerOverButton())
                 SelectTile();
         }
 
         if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
             DeselectSkill();
+
+        if (Keyboard.current != null && Keyboard.current.rKey.wasPressedThisFrame && player != null)
+            player.UndoMovement();
 
         if (Gamepad.current != null && Gamepad.current.buttonEast.wasPressedThisFrame)
             DeselectSkill();
@@ -68,6 +75,27 @@ public class GridHighlight : MonoBehaviour
 
         Debug.Log($"Deselected skill: {selectedSkill.Name}");
         selectedSkill = null;
+    }
+
+    private bool IsPointerOverButton()
+    {
+        if (EventSystem.current == null || Mouse.current == null)
+            return false;
+
+        var pointerEvent = new PointerEventData(EventSystem.current)
+        {
+            position = Mouse.current.position.ReadValue()
+        };
+        var raycastResults = new List<RaycastResult>();
+        EventSystem.current.RaycastAll(pointerEvent, raycastResults);
+
+        foreach (RaycastResult result in raycastResults)
+        {
+            if (result.gameObject.GetComponentInParent<Button>() != null)
+                return true;
+        }
+
+        return false;
     }
 
     private void UpdateHighlight()

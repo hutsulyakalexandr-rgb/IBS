@@ -19,6 +19,18 @@ public class GridPlayer : MonoBehaviour
 
     public int ActionPoints => 1;
 
+    private readonly List<Vector2Int> movementTrail = new List<Vector2Int>();
+    private Vector2Int undoCheckpointPosition;
+    private int undoCheckpointMovementPoints;
+    private bool isUndoingMovement;
+    private PlayerController playerController;
+
+    public bool CanUndoMovement => !isMoving
+        && !isUndoingMovement
+        && movementTrail.Count > 1
+        && playerController != null
+        && playerController.IsMyTurn();
+
     private Vector2Int targetGridPosition;
     private Vector3 targetWorldPosition;
     private List<Vector2Int> path;
@@ -32,8 +44,10 @@ public class GridPlayer : MonoBehaviour
     private void Start()
     {
         pathfinder = new Pathfinder(gridManager);
+        playerController = GetComponent<PlayerController>();
 
         movementPoints = movementPointsPerTurn;
+        SetUndoCheckpoint();
 
         targetGridPosition = new Vector2Int(gridX, gridY);
 
@@ -52,7 +66,11 @@ public class GridPlayer : MonoBehaviour
                 gridX = targetGridPosition.x;
                 gridY = targetGridPosition.y;
 
-                movementPoints--;
+                if (!isUndoingMovement)
+                {
+                    movementPoints--;
+                    movementTrail.Add(new Vector2Int(gridX, gridY));
+                }
 
                 isMoving = false;
 
@@ -63,9 +81,10 @@ public class GridPlayer : MonoBehaviour
 
     public void MoveToGridPosition(Vector2Int position)
     {
-        // Contricts turn movement
-        PlayerController playerController = GetComponent<PlayerController>();
+        if (isMoving || isUndoingMovement)
+            return;
 
+        // Contricts turn movement
         if (playerController != null && !playerController.IsMyTurn())
         {
             Debug.Log("It is not this character's turn!");
@@ -97,7 +116,11 @@ public class GridPlayer : MonoBehaviour
     {
         // If path is/become empty
         if (path == null || path.Count == 0)
+        {
+            if (isUndoingMovement)
+                FinishUndoMovement();
             return;
+        }
 
         targetGridPosition = path[0];
 
@@ -120,6 +143,44 @@ public class GridPlayer : MonoBehaviour
     {
         movementPoints = movementPointsPerTurn;
         actionPoints = actionPointsPerTurn;
+        SetUndoCheckpoint();
+    }
+
+    public void UndoMovement()
+    {
+        if (!CanUndoMovement)
+            return;
+
+        path = new List<Vector2Int>();
+        for (int i = movementTrail.Count - 2; i >= 0; i--)
+            path.Add(movementTrail[i]);
+
+        isUndoingMovement = true;
+
+        if (pathVisualizer != null)
+            pathVisualizer.ShowPath(path);
+
+        MoveAlongPath();
+    }
+
+    private void SetUndoCheckpoint()
+    {
+        undoCheckpointPosition = new Vector2Int(gridX, gridY);
+        undoCheckpointMovementPoints = movementPoints;
+        movementTrail.Clear();
+        movementTrail.Add(undoCheckpointPosition);
+    }
+
+    private void FinishUndoMovement()
+    {
+        isUndoingMovement = false;
+        movementPoints = undoCheckpointMovementPoints;
+        path = null;
+        movementTrail.Clear();
+        movementTrail.Add(undoCheckpointPosition);
+
+        if (pathVisualizer != null)
+            pathVisualizer.ClearPath();
     }
 
     public void UpdateWorldPosition()
@@ -135,6 +196,8 @@ public class GridPlayer : MonoBehaviour
             return false;
 
         actionPoints--;
+        // An action commits the movement before it; later movement starts a new undo segment.
+        SetUndoCheckpoint();
         return true;
     }
 }

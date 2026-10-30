@@ -18,4 +18,9 @@ public class PathVisualizer : MonoBehaviour
             lineRenderer.SetPosition(i, worldPosition);
         }
     }
+
+    public void ClearPath()
+    {
+        lineRenderer.positionCount = 0;
+    }
 }
