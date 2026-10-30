@@ -1,5 +1,8 @@
+using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
+using UnityEngine.UI;
 
 public class GridHighlight : MonoBehaviour
 {
@@ -9,6 +12,9 @@ public class GridHighlight : MonoBehaviour
 
     private Vector2Int currentGridPosition;
     private SkillDefinition selectedSkill;
+    private int selectedSkillSlot = -1;
+
+    public int SelectedSkillSlot => selectedSkillSlot;
 
     public void SelectedSkill(int slotIndex)
     {
@@ -39,16 +45,72 @@ public class GridHighlight : MonoBehaviour
         }
 
         selectedSkill = skill;
+        selectedSkillSlot = slotIndex;
         Debug.Log("Selected skill:" + selectedSkill.Name);
     }
 
     private void Update()
     {
-
         UpdateHighlight();
 
-        if (Mouse.current.leftButton.wasPressedThisFrame)
-            SelectTile();
+        if (Mouse.current != null)
+        {
+            if (Mouse.current.rightButton.wasPressedThisFrame)
+                DeselectSkill();
+            else if (Mouse.current.leftButton.wasPressedThisFrame
+                && !IsPointerOverButton())
+                SelectTile();
+        }
+
+        if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+            DeselectSkill();
+
+        if (Keyboard.current != null)
+        {
+            if (Keyboard.current.digit1Key.wasPressedThisFrame)
+                SelectedSkill(0);
+            else if (Keyboard.current.digit2Key.wasPressedThisFrame)
+                SelectedSkill(1);
+            else if (Keyboard.current.digit3Key.wasPressedThisFrame)
+                SelectedSkill(2);
+        }
+
+        if (Keyboard.current != null && Keyboard.current.rKey.wasPressedThisFrame && player != null)
+            player.UndoMovement();
+
+        if (Gamepad.current != null && Gamepad.current.buttonEast.wasPressedThisFrame)
+            DeselectSkill();
+    }
+
+    private void DeselectSkill()
+    {
+        if (selectedSkill == null)
+            return;
+
+        Debug.Log($"Deselected skill: {selectedSkill.Name}");
+        selectedSkill = null;
+        selectedSkillSlot = -1;
+    }
+
+    private bool IsPointerOverButton()
+    {
+        if (EventSystem.current == null || Mouse.current == null)
+            return false;
+
+        var pointerEvent = new PointerEventData(EventSystem.current)
+        {
+            position = Mouse.current.position.ReadValue()
+        };
+        var raycastResults = new List<RaycastResult>();
+        EventSystem.current.RaycastAll(pointerEvent, raycastResults);
+
+        foreach (RaycastResult result in raycastResults)
+        {
+            if (result.gameObject.GetComponentInParent<Button>() != null)
+                return true;
+        }
+
+        return false;
     }
 
     private void UpdateHighlight()
