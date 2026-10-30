@@ -12,6 +12,9 @@ public class GridHighlight : MonoBehaviour
 
     private Vector2Int currentGridPosition;
     private SkillDefinition selectedSkill;
+    private int selectedSkillSlot = -1;
+
+    public int SelectedSkillSlot => selectedSkillSlot;
 
     public void SelectedSkill(int slotIndex)
     {
@@ -42,6 +45,7 @@ public class GridHighlight : MonoBehaviour
         }
 
         selectedSkill = skill;
+        selectedSkillSlot = slotIndex;
         Debug.Log("Selected skill:" + selectedSkill.Name);
     }
 
@@ -75,6 +79,7 @@ public class GridHighlight : MonoBehaviour
 
         Debug.Log($"Deselected skill: {selectedSkill.Name}");
         selectedSkill = null;
+        selectedSkillSlot = -1;
     }
 
     private bool IsPointerOverButton()
