@@ -174,7 +174,7 @@ public class Character : MonoBehaviour
     {
         animationController?.SetBool("dead", true);
 
-        SkinnedMeshRenderer[] renderers = GetComponentsInChildren<SkinnedMeshRenderer>();
+        Renderer[] renderers = GetComponentsInChildren<Renderer>();
 
         yield return new WaitForSeconds(5f);
 
@@ -186,16 +186,33 @@ public class Character : MonoBehaviour
         const int CallsPerSecond = 10; // Higher number for smoother transitions
         const int TotalCalls = (int)(CallsPerSecond * DeathTimeSeconds);
 
-        for (int i = 0; i < TotalCalls; ++i)
+        Material fadeMaterial = null;
+        foreach (Renderer renderer in renderers)
+        {
+            if (renderer != null && renderer.materials.Length > 0)
+            {
+                fadeMaterial = renderer.materials[0];
+                break;
+            }
+        }
+
+        for (int i = 0; i < TotalCalls && fadeMaterial != null; ++i)
         {
             percentComplete += 1.0f / TotalCalls;
 
-            Color c = renderers[0].materials[0].color;
+            Color c = fadeMaterial.color;
             c.a = Mathf.Lerp(1, 0, percentComplete);
 
-            foreach (SkinnedMeshRenderer renderer in renderers)
+            foreach (Renderer renderer in renderers)
             {
-                renderer.materials[0].color = c;                
+                if (renderer == null)
+                    continue;
+
+                foreach (Material material in renderer.materials)
+                {
+                    if (material != null)
+                        material.color = c;
+                }
             }
             //transform.localScale = Vector3.Lerp(startScale, Vector3.zero, percentComplete);
 
