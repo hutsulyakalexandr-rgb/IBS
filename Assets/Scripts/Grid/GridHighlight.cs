@@ -65,6 +65,16 @@ public class GridHighlight : MonoBehaviour
         if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
             DeselectSkill();
 
+        if (Keyboard.current != null)
+        {
+            if (Keyboard.current.digit1Key.wasPressedThisFrame)
+                SelectedSkill(0);
+            else if (Keyboard.current.digit2Key.wasPressedThisFrame)
+                SelectedSkill(1);
+            else if (Keyboard.current.digit3Key.wasPressedThisFrame)
+                SelectedSkill(2);
+        }
+
         if (Keyboard.current != null && Keyboard.current.rKey.wasPressedThisFrame && player != null)
             player.UndoMovement();
 
