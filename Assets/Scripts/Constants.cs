@@ -8,7 +8,7 @@ namespace Assets.Scripts
         // The default value to reset initiative to
         public static readonly int BaseInitiative = 50;
 
-        // The exhausted / double attack value to use should we implement that
+        // The next-turn initiative after using a double action
         public static readonly int ExhaustedInitiative = 100;
 	}
 }

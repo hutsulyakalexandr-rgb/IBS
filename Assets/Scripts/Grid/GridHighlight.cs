@@ -13,6 +13,13 @@ public class GridHighlight : MonoBehaviour
     private Vector2Int currentGridPosition;
     private SkillDefinition selectedSkill;
     private int selectedSkillSlot = -1;
+    private TurnManager turnManager;
+    private CharacterManager characterManager;
+    private Character inputCharacter;
+    private bool hasValidHoverPosition;
+    private MovementRangeStatus currentMovementRangeStatus;
+    private Character timelinePreviewCharacter;
+    private bool lastTimelinePreviewState;
 
     public int SelectedSkillSlot => selectedSkillSlot;
 
@@ -51,7 +58,9 @@ public class GridHighlight : MonoBehaviour
 
     private void Update()
     {
+        SyncPlayerWithTurn();
         UpdateHighlight();
+        UpdateDoubleActionPreview();
 
         if (Mouse.current != null)
         {
@@ -80,6 +89,79 @@ public class GridHighlight : MonoBehaviour
 
         if (Gamepad.current != null && Gamepad.current.buttonEast.wasPressedThisFrame)
             DeselectSkill();
+    }
+
+    private void SyncPlayerWithTurn()
+    {
+        if (turnManager == null)
+            turnManager = FindAnyObjectByType<TurnManager>();
+        if (turnManager == null)
+            return;
+
+        Character currentCharacter = turnManager.CurrentTurnCharacter;
+        if (currentCharacter == inputCharacter)
+        {
+            if (currentCharacter == null)
+                player = null;
+            return;
+        }
+
+        DeselectSkill();
+        inputCharacter = currentCharacter;
+        timelinePreviewCharacter = null;
+        player = currentCharacter != null && currentCharacter.Controller is PlayerController
+            ? currentCharacter.GetComponent<GridPlayer>()
+            : null;
+    }
+
+    private void UpdateDoubleActionPreview()
+    {
+        if (turnManager == null || inputCharacter == null || player == null || gridManager == null)
+            return;
+
+        bool previewDoubleAction = player.IsDoubleActionActive;
+        if (!previewDoubleAction && hasValidHoverPosition)
+        {
+            GridPlayer target = null;
+            if (characterManager == null)
+                characterManager = FindAnyObjectByType<CharacterManager>();
+
+            if (characterManager != null)
+            {
+                foreach (Character character in characterManager.ActiveCharacters)
+                {
+                    GridPlayer candidate = character.GetComponent<GridPlayer>();
+                    if (candidate != null && candidate != player
+                        && candidate.gridX == currentGridPosition.x
+                        && candidate.gridY == currentGridPosition.y)
+                    {
+                        target = candidate;
+                        break;
+                    }
+                }
+            }
+
+            if (target != null)
+            {
+                Character targetCharacter = target.GetComponent<Character>();
+                previewDoubleAction = selectedSkill != null
+                    && targetCharacter != null
+                    && targetCharacter.Team != inputCharacter.Team
+                    && player.ActionPoints <= 0
+                    && IsInAttackRange(target, selectedSkill.Range);
+            }
+            else if (gridManager.IsWalkable(currentGridPosition.x, currentGridPosition.y))
+            {
+                previewDoubleAction = currentMovementRangeStatus == MovementRangeStatus.Borrowed;
+            }
+        }
+
+        if (timelinePreviewCharacter != inputCharacter || lastTimelinePreviewState != previewDoubleAction)
+        {
+            turnManager.SetDoubleActionPreview(inputCharacter, previewDoubleAction);
+            timelinePreviewCharacter = inputCharacter;
+            lastTimelinePreviewState = previewDoubleAction;
+        }
     }
 
     private void DeselectSkill()
@@ -115,6 +197,7 @@ public class GridHighlight : MonoBehaviour
 
     private void UpdateHighlight()
     {
+        hasValidHoverPosition = false;
         if (Mouse.current == null || mainCamera == null || gridManager == null)
             return;
 
@@ -127,15 +210,36 @@ public class GridHighlight : MonoBehaviour
             Vector3 worldPosition = gridManager.GridToWorld(GridPosition.x, GridPosition.y);
             transform.position = new Vector3(worldPosition.x, 0.02f, worldPosition.z);
 
+            currentMovementRangeStatus = MovementRangeStatus.Unreachable;
+
             // Checks whatever position is inside grid or not
             if (!gridManager.IsValidGridPosition(GridPosition.x, GridPosition.y)) // If position is outside grid
                 SetHightlightColor(Color.red);
             else if (!gridManager.IsWalkable(GridPosition.x, GridPosition.y))       // If position is blocked
                 SetHightlightColor(Color.red);
             else
-                SetHightlightColor(Color.green);
+            {
+                currentMovementRangeStatus = player != null
+                    ? player.GetMovementRangeStatus(GridPosition)
+                    : MovementRangeStatus.Normal;
+
+                switch (currentMovementRangeStatus)
+                {
+                    case MovementRangeStatus.Borrowed:
+                        SetHightlightColor(new Color(1f, 0.65f, 0f));
+                        break;
+                    case MovementRangeStatus.BeyondBorrowed:
+                    case MovementRangeStatus.Unreachable:
+                        SetHightlightColor(new Color(0.3f, 0.55f, 1f));
+                        break;
+                    default:
+                        SetHightlightColor(Color.green);
+                        break;
+                }
+            }
 
             currentGridPosition = GridPosition;
+            hasValidHoverPosition = gridManager.IsValidGridPosition(GridPosition.x, GridPosition.y);
         }
     }
 

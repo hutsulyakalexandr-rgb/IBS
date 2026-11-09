@@ -41,7 +41,7 @@ public class PlayerController: MonoBehaviour, ITurnActor
         }
 
         isMyTurn = false;
-        turnManager.EndTurn(currentCharacter, false);
+        turnManager.EndTurn(currentCharacter, exhaustedSelf || (gridPlayer != null && gridPlayer.IsDoubleActionActive));
     }
 
     public bool IsMyTurn()
