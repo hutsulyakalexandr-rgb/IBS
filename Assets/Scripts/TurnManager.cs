@@ -133,4 +133,14 @@ public class TurnManager : MonoBehaviour
             pc.EndTurn();
         }
     }
+
+    public void SetDoubleActionPreview(Character character, bool doubleAction)
+    {
+        if (timeline != null)
+        {
+            TimelineController timelineController = timeline.GetComponent<TimelineController>();
+            if (timelineController != null)
+                timelineController.SetInitiativePreview(character, doubleAction);
+        }
+    }
 }

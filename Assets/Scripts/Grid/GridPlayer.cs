@@ -1,6 +1,14 @@
 using UnityEngine;
 using System.Collections.Generic;
 
+public enum MovementRangeStatus
+{
+    Normal,
+    Borrowed,
+    BeyondBorrowed,
+    Unreachable
+}
+
 public class GridPlayer : MonoBehaviour
 {
     public GridManager gridManager;
@@ -17,11 +25,14 @@ public class GridPlayer : MonoBehaviour
     private int actionPoints;
     public int actionPointsPerTurn = 1;
 
-    public int ActionPoints => 1;
+    public int ActionPoints => actionPoints;
+    public bool IsDoubleActionActive { get; private set; }
 
     private readonly List<Vector2Int> movementTrail = new List<Vector2Int>();
     private Vector2Int undoCheckpointPosition;
     private int undoCheckpointMovementPoints;
+    private int undoCheckpointActionPoints;
+    private bool undoCheckpointDoubleAction;
     private bool isUndoingMovement;
     private PlayerController playerController;
 
@@ -92,12 +103,18 @@ public class GridPlayer : MonoBehaviour
         }
 
 
-        path = pathfinder.FindPath(new Vector2Int(gridX, gridY), position);
+        path = pathfinder.FindPath(new Vector2Int(gridX, gridY), position, GetComponent<Character>());
 
-        if (GetPathCost(path) > movementPoints) // if out of movement/action points
+        int pathCost = GetPathCost(path);
+        if (pathCost > movementPoints)
         {
-            Debug.Log("Not enough movement points!");
-            return;
+            if (!CanBorrowMovement(pathCost))
+            {
+                Debug.Log("Not enough movement points!");
+                return;
+            }
+
+            ActivateDoubleAction();
         }
 
         if (pathVisualizer != null)
@@ -143,7 +160,28 @@ public class GridPlayer : MonoBehaviour
     {
         movementPoints = movementPointsPerTurn;
         actionPoints = actionPointsPerTurn;
+        IsDoubleActionActive = false;
         SetUndoCheckpoint();
+    }
+
+    public MovementRangeStatus GetMovementRangeStatus(Vector2Int position)
+    {
+        if (!CanUseDoubleAction() || pathfinder == null)
+            return MovementRangeStatus.Unreachable;
+
+        List<Vector2Int> candidatePath = pathfinder.FindPath(
+            new Vector2Int(gridX, gridY), position, GetComponent<Character>());
+        int pathCost = GetPathCost(candidatePath);
+
+        if (pathCost == 0 && position != new Vector2Int(gridX, gridY))
+            return MovementRangeStatus.Unreachable;
+
+        int projectedMovementSpent = GetMovementPointsSpent() + pathCost;
+        if (projectedMovementSpent <= movementPointsPerTurn)
+            return MovementRangeStatus.Normal;
+        if (projectedMovementSpent <= movementPointsPerTurn * 2)
+            return MovementRangeStatus.Borrowed;
+        return MovementRangeStatus.BeyondBorrowed;
     }
 
     public void UndoMovement()
@@ -167,6 +205,8 @@ public class GridPlayer : MonoBehaviour
     {
         undoCheckpointPosition = new Vector2Int(gridX, gridY);
         undoCheckpointMovementPoints = movementPoints;
+        undoCheckpointActionPoints = actionPoints;
+        undoCheckpointDoubleAction = IsDoubleActionActive;
         movementTrail.Clear();
         movementTrail.Add(undoCheckpointPosition);
     }
@@ -175,6 +215,8 @@ public class GridPlayer : MonoBehaviour
     {
         isUndoingMovement = false;
         movementPoints = undoCheckpointMovementPoints;
+        actionPoints = undoCheckpointActionPoints;
+        IsDoubleActionActive = undoCheckpointDoubleAction;
         path = null;
         movementTrail.Clear();
         movementTrail.Add(undoCheckpointPosition);
@@ -192,6 +234,9 @@ public class GridPlayer : MonoBehaviour
 
     public bool SpendActionPoint()
     {
+        if (actionPoints <= 0 && CanUseDoubleAction())
+            ActivateDoubleAction();
+
         if (actionPoints <= 0)
             return false;
 
@@ -199,5 +244,34 @@ public class GridPlayer : MonoBehaviour
         // An action commits the movement before it; later movement starts a new undo segment.
         SetUndoCheckpoint();
         return true;
+    }
+
+    private bool CanBorrowMovement(int pathCost)
+    {
+        return !IsDoubleActionActive
+            && CanUseDoubleAction()
+            && pathCost > movementPoints
+            && pathCost <= movementPoints + movementPointsPerTurn;
+    }
+
+    private int GetMovementPointsSpent()
+    {
+        int totalMovementPoints = movementPointsPerTurn * (IsDoubleActionActive ? 2 : 1);
+        return totalMovementPoints - movementPoints;
+    }
+
+    private bool CanUseDoubleAction()
+    {
+        return playerController != null && playerController.IsMyTurn();
+    }
+
+    private void ActivateDoubleAction()
+    {
+        if (IsDoubleActionActive || !CanUseDoubleAction())
+            return;
+
+        IsDoubleActionActive = true;
+        movementPoints += movementPointsPerTurn;
+        actionPoints += actionPointsPerTurn;
     }
 }

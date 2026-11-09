@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using Assets.Scripts;
 using UnityEngine;
 
 public class TimelineController : MonoBehaviour
@@ -69,6 +70,17 @@ public class TimelineController : MonoBehaviour
         }
 
         // 3. Resolve Overlaps and Stacking
+        ResolveOverlaps();
+    }
+
+    public void SetInitiativePreview(Character character, bool doubleAction)
+    {
+        if (character == null || !activeIcons.TryGetValue(character, out TimelineIconUI icon))
+            return;
+
+        int previewInitiative = doubleAction ? Constants.ExhaustedInitiative : Constants.BaseInitiative;
+        float normalizedVal = Mathf.Clamp01(previewInitiative / maxInitiative);
+        icon.SetTargetX(normalizedVal * barContainer.rect.width);
         ResolveOverlaps();
     }
 
