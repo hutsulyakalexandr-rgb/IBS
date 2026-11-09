@@ -20,6 +20,7 @@ public class GridHighlight : MonoBehaviour
     private MovementRangeStatus currentMovementRangeStatus;
     private Character timelinePreviewCharacter;
     private bool lastTimelinePreviewState;
+    private PathVisualizer activePathVisualizer;
 
     public int SelectedSkillSlot => selectedSkillSlot;
 
@@ -107,11 +108,13 @@ public class GridHighlight : MonoBehaviour
         }
 
         DeselectSkill();
+        ClearPathPreview();
         inputCharacter = currentCharacter;
         timelinePreviewCharacter = null;
         player = currentCharacter != null && currentCharacter.Controller is PlayerController
             ? currentCharacter.GetComponent<GridPlayer>()
             : null;
+        activePathVisualizer = player != null ? player.pathVisualizer : null;
     }
 
     private void UpdateDoubleActionPreview()
@@ -199,7 +202,10 @@ public class GridHighlight : MonoBehaviour
     {
         hasValidHoverPosition = false;
         if (Mouse.current == null || mainCamera == null || gridManager == null)
+        {
+            ClearPathPreview();
             return;
+        }
 
         Vector2 mousePosition = Mouse.current.position.ReadValue();
         Ray ray = mainCamera.ScreenPointToRay(mousePosition);
@@ -214,13 +220,20 @@ public class GridHighlight : MonoBehaviour
 
             // Checks whatever position is inside grid or not
             if (!gridManager.IsValidGridPosition(GridPosition.x, GridPosition.y)) // If position is outside grid
+            {
                 SetHightlightColor(Color.red);
+                ClearPathPreview();
+            }
             else if (!gridManager.IsWalkable(GridPosition.x, GridPosition.y))       // If position is blocked
+            {
                 SetHightlightColor(Color.red);
+                ClearPathPreview();
+            }
             else
             {
-                currentMovementRangeStatus = player != null
-                    ? player.GetMovementRangeStatus(GridPosition)
+                List<Vector2Int> previewPath = null;
+                currentMovementRangeStatus = player != null && !player.IsMoving()
+                    ? player.GetMovementRangeStatus(GridPosition, out previewPath)
                     : MovementRangeStatus.Normal;
 
                 switch (currentMovementRangeStatus)
@@ -236,11 +249,33 @@ public class GridHighlight : MonoBehaviour
                         SetHightlightColor(Color.green);
                         break;
                 }
+
+                if (player != null && !player.IsMoving()
+                    && (currentMovementRangeStatus == MovementRangeStatus.Normal
+                        || currentMovementRangeStatus == MovementRangeStatus.Borrowed))
+                {
+                    activePathVisualizer?.ShowPreviewPath(
+                        player.transform.position, previewPath, player.NormalMovementPointsRemaining);
+                }
+                else
+                {
+                    ClearPathPreview();
+                }
             }
 
             currentGridPosition = GridPosition;
             hasValidHoverPosition = gridManager.IsValidGridPosition(GridPosition.x, GridPosition.y);
         }
+        else
+        {
+            ClearPathPreview();
+        }
+    }
+
+    private void ClearPathPreview()
+    {
+        if (activePathVisualizer != null)
+            activePathVisualizer.ClearPreviewPath();
     }
 
     // What happens when you select the tile

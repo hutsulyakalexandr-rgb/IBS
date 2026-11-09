@@ -95,6 +95,10 @@ public class TurnManager : MonoBehaviour
         if (character != CurrentTurnCharacter)
             return;
 
+        GridPlayer gridPlayer = character.GetComponent<GridPlayer>();
+        if (gridPlayer != null && gridPlayer.pathVisualizer != null)
+            gridPlayer.pathVisualizer.ClearPath();
+
         character.ResetInitiative(exhausted);
 
         if (audio != null)
