@@ -21,6 +21,7 @@ public class GridPlayer : MonoBehaviour
     public int movementPointsPerTurn = 5;
 
     public int MovementPoints => movementPoints;
+    public int NormalMovementPointsRemaining => Mathf.Max(0, movementPointsPerTurn - GetMovementPointsSpent());
 
     private int actionPoints;
     public int actionPointsPerTurn = 1;
@@ -166,10 +167,16 @@ public class GridPlayer : MonoBehaviour
 
     public MovementRangeStatus GetMovementRangeStatus(Vector2Int position)
     {
+        return GetMovementRangeStatus(position, out _);
+    }
+
+    public MovementRangeStatus GetMovementRangeStatus(Vector2Int position, out List<Vector2Int> candidatePath)
+    {
+        candidatePath = null;
         if (!CanUseDoubleAction() || pathfinder == null)
             return MovementRangeStatus.Unreachable;
 
-        List<Vector2Int> candidatePath = pathfinder.FindPath(
+        candidatePath = pathfinder.FindPath(
             new Vector2Int(gridX, gridY), position, GetComponent<Character>());
         int pathCost = GetPathCost(candidatePath);
 
