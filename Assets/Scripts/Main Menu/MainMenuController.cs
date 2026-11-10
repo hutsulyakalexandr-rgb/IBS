@@ -27,6 +27,7 @@ public class MainMenuController : MonoBehaviour
     private enum VideoAction { None, EnterLevels, ReturnToMain, StartGame }
 
     private VideoPlayer videoPlayer;
+    private AudioSource videoAudioSource;
     private RenderTexture videoTexture;
     private Canvas backgroundCanvas;
     private Canvas menuCanvas;
@@ -126,7 +127,13 @@ public class MainMenuController : MonoBehaviour
         videoPlayer.isLooping = false;
         videoPlayer.renderMode = VideoRenderMode.RenderTexture;
         videoPlayer.targetTexture = videoTexture;
-        videoPlayer.audioOutputMode = VideoAudioOutputMode.None;
+        videoAudioSource = gameObject.AddComponent<AudioSource>();
+        videoAudioSource.playOnAwake = false;
+        videoAudioSource.spatialBlend = 0f;
+        videoPlayer.audioOutputMode = VideoAudioOutputMode.AudioSource;
+        videoPlayer.controlledAudioTrackCount = 1;
+        videoPlayer.EnableAudioTrack(0, true);
+        videoPlayer.SetTargetAudioSource(0, videoAudioSource);
         videoPlayer.waitForFirstFrame = true;
         videoPlayer.loopPointReached += OnVideoFinished;
         PlayMainMenuLoop();
