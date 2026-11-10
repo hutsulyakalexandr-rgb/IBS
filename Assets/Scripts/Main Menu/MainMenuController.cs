@@ -3,6 +3,7 @@ using System.IO;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using UnityEngine.Video;
 
@@ -134,7 +135,7 @@ public class MainMenuController : MonoBehaviour
     private void CreateMenuCanvas()
     {
         // Keep the scene's existing canvas/event system intact; its old menu panel is hidden.
-        foreach (Canvas canvas in FindObjectsByType<Canvas>(FindObjectsSortMode.None))
+        foreach (Canvas canvas in FindObjectsByType<Canvas>())
         {
             if (canvas != backgroundCanvas)
                 canvas.gameObject.SetActive(false);
@@ -501,8 +502,7 @@ public class MainMenuController : MonoBehaviour
             return;
         }
 
-        // Level buttons are gated by saved progression; scene loading will be added with the level-loading work.
-        Debug.Log($"Level {index + 1} selected. Scene loading is not connected yet.");
+        LevelProgression.LoadLevel(index + 1);
     }
 
     private void BeginTransition(VideoClip clip, VideoAction action, bool reverse)
@@ -614,8 +614,7 @@ public class MainMenuController : MonoBehaviour
                 ShowMainMenu();
                 break;
             case VideoAction.StartGame:
-                Debug.Log("Start transition finished. Level 1 loading will be connected in the level-loading work.");
-                SetMenuVisible(false);
+                LevelProgression.LoadLevel(1);
                 break;
         }
         videoAction = VideoAction.None;
@@ -731,6 +730,51 @@ public static class LevelProgression
             case 5: return progress.level5;
             default: return false;
         }
+    }
+
+    public static string GetScenePath(int levelNumber)
+    {
+        if (levelNumber < 1 || levelNumber > 5)
+            return null;
+        return $"Assets/Scenes/Levels/Level {levelNumber}.unity";
+    }
+
+    public static void LoadLevel(int levelNumber)
+    {
+        Load();
+        string scenePath = GetScenePath(levelNumber);
+        if (scenePath == null)
+        {
+            Debug.LogError($"Level number {levelNumber} is outside the supported range 1-5.");
+            return;
+        }
+        if (!IsUnlocked(levelNumber))
+        {
+            Debug.LogWarning($"Level {levelNumber} is still locked.");
+            return;
+        }
+        SceneManager.LoadScene(scenePath);
+    }
+
+    public static void CompleteLevel(int levelNumber)
+    {
+        UnlockLevel(levelNumber);
+        if (levelNumber < 5)
+            UnlockLevel(levelNumber + 1);
+    }
+
+    public static int GetCurrentLevelNumber()
+    {
+        string sceneName = SceneManager.GetActiveScene().name;
+        for (int level = 1; level <= 5; level++)
+            if (sceneName == $"Level {level}")
+                return level;
+        return 0;
+    }
+
+    public static void LoadMainMenu()
+    {
+        SceneManager.LoadScene("Assets/Scenes/Main Menu.unity");
     }
 
     public static void UnlockLevel(int levelNumber)
