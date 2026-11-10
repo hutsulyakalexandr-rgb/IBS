@@ -805,6 +805,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6c717833c99753e4097f9ffc04fe9b82, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MainMenuController
+  mainMenuLoop: {fileID: 32900000, guid: 3bf6331309d4461439baef69d3ecd660, type: 3}
+  alternateMainMenuLoop: {fileID: 32900000, guid: 08e6b33a7b0bc5246bef9c2330f820b9, type: 3}
+  levelTransition: {fileID: 32900000, guid: 95a2d783aee79b540adf15deb99f52c6, type: 3}
+  levelMenuLoop: {fileID: 32900000, guid: dcc07d719beb55d429e1f58c31e129e7, type: 3}
+  startTransition: {fileID: 32900000, guid: 77b3ba1548264be41b6b6485b6f6cc64, type: 3}
+  mainLoopChance: 0.75
+  idleHideDelay: 10
+  pointerRevealDistance: 300
+  fadeSpeed: 5
 --- !u!114 &884820200
 MonoBehaviour:
   m_ObjectHideFlags: 0
