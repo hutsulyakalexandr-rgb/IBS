@@ -1,20 +1,774 @@
+using System;
+using System.IO;
 using UnityEngine;
-using UnityEngine.SceneManagement;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.UI;
+using UnityEngine.Video;
 
+/// <summary>Builds and controls the main and level selection menus.</summary>
 public class MainMenuController : MonoBehaviour
 {
-    public void PlayGameButtonClicked()
+    [Header("Background videos")]
+    [SerializeField] private VideoClip mainMenuLoop;
+    [SerializeField] private VideoClip alternateMainMenuLoop;
+    [SerializeField] private VideoClip levelTransition;
+    [SerializeField] private VideoClip levelMenuLoop;
+    [SerializeField] private VideoClip startTransition;
+
+    [Header("Menu behavior")]
+    [SerializeField, Range(0f, 1f)] private float mainLoopChance = 0.75f;
+    [SerializeField] private float idleHideDelay = 10f;
+    [SerializeField] private float pointerRevealDistance = 300f;
+    [SerializeField] private float fadeSpeed = 5f;
+
+    private enum MenuPage { Main, Levels }
+    private enum VideoAction { None, EnterLevels, ReturnToMain, StartGame }
+
+    private VideoPlayer videoPlayer;
+    private RenderTexture videoTexture;
+    private Canvas backgroundCanvas;
+    private Canvas menuCanvas;
+    private CanvasGroup menuGroup;
+    private RectTransform menuPanel;
+    private RectTransform mainMenuPanel;
+    private RectTransform levelMenuPanel;
+    private Button[] currentButtons = Array.Empty<Button>();
+    private MenuPage currentPage;
+    private VideoAction videoAction;
+    private float lastPointerMotionTime;
+    private Vector2 lastPointerPosition;
+    private bool pointerPositionInitialized;
+    private bool menuVisible = true;
+    private int keyboardSelection;
+    private int hoveredButton = -1;
+    private bool keyboardNavigationActive;
+    private bool transitioning;
+    private bool reverseTransition;
+    private bool reverseSeekPending;
+    private double reverseTime;
+    private double reverseFrameDuration;
+    private float nextReverseFrameTime;
+    private float reverseSeekStartedAt;
+
+    private void Awake()
     {
-        const int LEVEL1_INDEX = 1;
-        SceneManager.LoadScene(LEVEL1_INDEX);
+        LevelProgression.Load();
+        CreateVideoBackground();
+        CreateMenuCanvas();
+        ShowMainMenu();
+        lastPointerMotionTime = Time.unscaledTime;
+    }
+
+    private void Update()
+    {
+        HandlePointerVisibility();
+        HandleKeyboardNavigation();
+
+        if (transitioning && reverseTransition && reverseSeekPending &&
+            Time.unscaledTime - reverseSeekStartedAt > 1.5f)
+        {
+            Debug.LogWarning("The video player could not seek through the transition backwards. Playing it forwards instead.");
+            PlayTransitionForwards(videoPlayer);
+        }
+
+        if (transitioning && reverseTransition && !reverseSeekPending &&
+            Time.unscaledTime >= nextReverseFrameTime)
+        {
+            if (reverseTime <= 0)
+            {
+                videoPlayer.seekCompleted -= OnReverseSeekCompleted;
+                reverseTransition = false;
+                FinishVideoAction();
+            }
+            else
+            {
+                reverseTime = Math.Max(0, reverseTime - reverseFrameDuration);
+                reverseSeekPending = true;
+                reverseSeekStartedAt = Time.unscaledTime;
+                videoPlayer.time = reverseTime;
+            }
+        }
+
+        if (menuGroup != null)
+        {
+            float target = menuVisible && !transitioning ? 1f : 0f;
+            menuGroup.alpha = Mathf.MoveTowards(menuGroup.alpha, target, fadeSpeed * Time.unscaledDeltaTime);
+            menuGroup.interactable = menuGroup.alpha > 0.95f && !transitioning;
+            menuGroup.blocksRaycasts = menuGroup.interactable;
+        }
+
+        if (transitioning && !reverseTransition && !videoPlayer.isPlaying && videoPlayer.isPrepared)
+            FinishVideoAction();
+    }
+
+    private void CreateVideoBackground()
+    {
+        videoTexture = new RenderTexture(1920, 1080, 0, RenderTextureFormat.ARGB32);
+        videoTexture.name = "Main Menu Video Texture";
+
+        var backgroundObject = new GameObject("Menu Video Background", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(RawImage));
+        backgroundCanvas = backgroundObject.GetComponent<Canvas>();
+        backgroundCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        backgroundCanvas.sortingOrder = -10;
+        var scaler = backgroundObject.GetComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1920, 1080);
+
+        var image = backgroundObject.GetComponent<RawImage>();
+        image.texture = videoTexture;
+        image.raycastTarget = false;
+        StretchToParent(image.rectTransform);
+
+        videoPlayer = gameObject.AddComponent<VideoPlayer>();
+        videoPlayer.playOnAwake = false;
+        videoPlayer.isLooping = false;
+        videoPlayer.renderMode = VideoRenderMode.RenderTexture;
+        videoPlayer.targetTexture = videoTexture;
+        videoPlayer.audioOutputMode = VideoAudioOutputMode.None;
+        videoPlayer.waitForFirstFrame = true;
+        videoPlayer.loopPointReached += OnVideoFinished;
+        PlayMainMenuLoop();
+    }
+
+    private void CreateMenuCanvas()
+    {
+        // Keep the scene's existing canvas/event system intact; its old menu panel is hidden.
+        foreach (Canvas canvas in FindObjectsByType<Canvas>(FindObjectsSortMode.None))
+        {
+            if (canvas != backgroundCanvas)
+                canvas.gameObject.SetActive(false);
+        }
+
+        var menuObject = new GameObject("Main Menu UI", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster), typeof(CanvasGroup));
+        menuCanvas = menuObject.GetComponent<Canvas>();
+        menuCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        menuCanvas.sortingOrder = 10;
+        var scaler = menuObject.GetComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1920, 1080);
+        menuGroup = menuObject.GetComponent<CanvasGroup>();
+        menuGroup.alpha = 1f;
+
+        var mainPanelObject = new GameObject("Main Menu Panel", typeof(RectTransform), typeof(Image), typeof(Outline), typeof(Shadow), typeof(VerticalLayoutGroup), typeof(ContentSizeFitter));
+        mainPanelObject.transform.SetParent(menuObject.transform, false);
+        mainMenuPanel = mainPanelObject.GetComponent<RectTransform>();
+        SetCentered(mainMenuPanel);
+        menuPanel = mainMenuPanel;
+        ConfigureMainMenuPanel(mainPanelObject);
+
+        var levelsPanelObject = new GameObject("Level Selection", typeof(RectTransform), typeof(HorizontalLayoutGroup), typeof(ContentSizeFitter));
+        levelsPanelObject.transform.SetParent(menuObject.transform, false);
+        levelMenuPanel = levelsPanelObject.GetComponent<RectTransform>();
+        SetCentered(levelMenuPanel);
+        ConfigureLevelMenuPanel(levelsPanelObject);
+        levelMenuPanel.gameObject.SetActive(false);
+    }
+
+    private void ShowMainMenu()
+    {
+        currentPage = MenuPage.Main;
+        levelMenuPanel.gameObject.SetActive(false);
+        mainMenuPanel.gameObject.SetActive(true);
+        menuPanel = mainMenuPanel;
+        ReplaceButtons(new[] { "Start", "Levels", "Exit" }, new[] { true, true, true });
+        SetMenuVisible(true);
+    }
+
+    private void ShowLevelMenu()
+    {
+        currentPage = MenuPage.Levels;
+        mainMenuPanel.gameObject.SetActive(false);
+        levelMenuPanel.gameObject.SetActive(true);
+        menuPanel = levelMenuPanel;
+        ReplaceButtons(
+            new[] { "Level 1", "Level 2", "Level 3", "Level 4", "Level 5", "Return" },
+            new[]
+            {
+                LevelProgression.IsUnlocked(1), LevelProgression.IsUnlocked(2),
+                LevelProgression.IsUnlocked(3), LevelProgression.IsUnlocked(4),
+                LevelProgression.IsUnlocked(5), true
+            });
+        SetMenuVisible(true);
+    }
+
+    private void ReplaceButtons(string[] labels, bool[] enabled)
+    {
+        foreach (Transform child in menuPanel)
+            Destroy(child.gameObject);
+
+        currentButtons = new Button[labels.Length];
+
+        Transform[] parents = new Transform[labels.Length];
+        if (currentPage == MenuPage.Main)
+        {
+            AddMenuHeading("MAIN MENU");
+            for (int index = 0; index < labels.Length; index++)
+                parents[index] = menuPanel;
+        }
+        else
+        {
+            Transform levelColumn = CreateMenuColumn("Levels", 440f);
+            Transform returnColumn = CreateMenuColumn("Return", 230f);
+            for (int index = 0; index < labels.Length - 1; index++)
+                parents[index] = levelColumn;
+            parents[labels.Length - 1] = returnColumn;
+        }
+
+        for (int index = 0; index < labels.Length; index++)
+        {
+            int capturedIndex = index;
+            var buttonObject = new GameObject(labels[index], typeof(RectTransform), typeof(Image), typeof(Button), typeof(LayoutElement));
+            buttonObject.transform.SetParent(parents[index], false);
+            var buttonImage = buttonObject.GetComponent<Image>();
+            buttonImage.color = Color.clear;
+            var button = buttonObject.GetComponent<Button>();
+            button.targetGraphic = buttonImage;
+            button.transition = Selectable.Transition.None;
+            button.interactable = enabled[index];
+            buttonImage.raycastTarget = true;
+            var element = buttonObject.GetComponent<LayoutElement>();
+            element.preferredHeight = currentPage == MenuPage.Main ? 72f : 66f;
+            if (currentPage == MenuPage.Main)
+                element.preferredWidth = 460f;
+            var textObject = new GameObject("Label", typeof(RectTransform), typeof(Text));
+            textObject.transform.SetParent(buttonObject.transform, false);
+            var text = textObject.GetComponent<Text>();
+            text.text = labels[index];
+            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            text.fontSize = currentPage == MenuPage.Main ? 38 : 34;
+            text.fontStyle = FontStyle.Bold;
+            text.alignment = TextAnchor.MiddleCenter;
+            text.color = enabled[index] ? new Color(0.91f, 0.79f, 0.52f, 1f) : new Color(0.48f, 0.45f, 0.39f, 1f);
+            text.raycastTarget = false;
+            var textOutline = textObject.AddComponent<Outline>();
+            textOutline.effectColor = new Color(0.12f, 0.075f, 0.035f, 0.95f);
+            textOutline.effectDistance = new Vector2(1.5f, -1.5f);
+            var engravedEdge = textObject.AddComponent<Shadow>();
+            engravedEdge.effectColor = new Color(0.76f, 0.57f, 0.26f, 0.6f);
+            engravedEdge.effectDistance = new Vector2(-1f, 1f);
+            StretchToParent(text.rectTransform);
+            button.onClick.AddListener(() => SelectOption(capturedIndex));
+            currentButtons[index] = button;
+        }
+
+        ConfigureNavigation();
+        keyboardSelection = FindFirstEnabledButton();
+        keyboardNavigationActive = false;
+        hoveredButton = -1;
+        SelectKeyboardButton();
+    }
+
+    private void ConfigureMainMenuPanel(GameObject panelObject)
+    {
+        var image = panelObject.GetComponent<Image>();
+        image.color = new Color(0.105f, 0.072f, 0.045f, 0.94f);
+        image.raycastTarget = false;
+        var outline = panelObject.GetComponent<Outline>();
+        outline.effectColor = new Color(0.69f, 0.49f, 0.22f, 0.95f);
+        outline.effectDistance = new Vector2(3f, -3f);
+        var shadow = panelObject.GetComponent<Shadow>();
+        shadow.effectColor = new Color(0f, 0f, 0f, 0.7f);
+        shadow.effectDistance = new Vector2(8f, -8f);
+        var vertical = panelObject.GetComponent<VerticalLayoutGroup>();
+        vertical.padding = new RectOffset(42, 42, 28, 30);
+        vertical.spacing = 8f;
+        vertical.childAlignment = TextAnchor.MiddleCenter;
+        vertical.childControlWidth = true;
+        vertical.childControlHeight = false;
+        vertical.childForceExpandWidth = true;
+        vertical.childForceExpandHeight = false;
+        var fitter = panelObject.GetComponent<ContentSizeFitter>();
+        fitter.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+        fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+    }
+
+    private void ConfigureLevelMenuPanel(GameObject panelObject)
+    {
+        var horizontal = panelObject.GetComponent<HorizontalLayoutGroup>();
+        horizontal.padding = new RectOffset(0, 0, 0, 0);
+        horizontal.spacing = 50f;
+        horizontal.childAlignment = TextAnchor.MiddleCenter;
+        horizontal.childControlWidth = true;
+        horizontal.childControlHeight = false;
+        horizontal.childForceExpandWidth = false;
+        horizontal.childForceExpandHeight = false;
+        var fitter = panelObject.GetComponent<ContentSizeFitter>();
+        fitter.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+        fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+    }
+
+    private static void SetCentered(RectTransform rectTransform)
+    {
+        rectTransform.anchorMin = new Vector2(0.5f, 0.5f);
+        rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+        rectTransform.pivot = new Vector2(0.5f, 0.5f);
+        rectTransform.anchoredPosition = Vector2.zero;
+    }
+
+    private void AddMenuHeading(string label)
+    {
+        var headingObject = new GameObject("Menu Heading", typeof(RectTransform), typeof(Text), typeof(LayoutElement));
+        headingObject.transform.SetParent(menuPanel, false);
+        var heading = headingObject.GetComponent<Text>();
+        heading.text = label;
+        heading.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        heading.fontSize = 28;
+        heading.fontStyle = FontStyle.Bold;
+        heading.alignment = TextAnchor.MiddleCenter;
+        heading.color = new Color(0.78f, 0.59f, 0.29f, 1f);
+        heading.raycastTarget = false;
+        var headingOutline = headingObject.AddComponent<Outline>();
+        headingOutline.effectColor = new Color(0.09f, 0.055f, 0.03f, 1f);
+        headingOutline.effectDistance = new Vector2(1f, -1f);
+        var headingLayout = headingObject.GetComponent<LayoutElement>();
+        headingLayout.preferredHeight = 54f;
+        headingLayout.preferredWidth = 460f;
+    }
+
+    private Transform CreateMenuColumn(string name, float preferredWidth)
+    {
+        var columnObject = new GameObject(name, typeof(RectTransform), typeof(VerticalLayoutGroup), typeof(LayoutElement));
+        columnObject.transform.SetParent(menuPanel, false);
+        var layout = columnObject.GetComponent<VerticalLayoutGroup>();
+        layout.spacing = 12f;
+        layout.childAlignment = TextAnchor.MiddleCenter;
+        layout.childControlWidth = true;
+        layout.childControlHeight = false;
+        layout.childForceExpandWidth = true;
+        layout.childForceExpandHeight = false;
+        var fitter = columnObject.AddComponent<ContentSizeFitter>();
+        fitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
+        fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+        columnObject.GetComponent<LayoutElement>().preferredWidth = preferredWidth;
+        return columnObject.transform;
+    }
+
+    private void ConfigureNavigation()
+    {
+        for (int index = 0; index < currentButtons.Length; index++)
+        {
+            // Arrow keys are handled below so the UI module cannot move twice per key press.
+            currentButtons[index].navigation = new Navigation { mode = Navigation.Mode.None };
+        }
+    }
+
+    private int FindEnabledButton(int from, int direction)
+    {
+        for (int step = 1; step <= currentButtons.Length; step++)
+        {
+            int candidate = (from + direction * step + currentButtons.Length) % currentButtons.Length;
+            if (currentButtons[candidate].interactable)
+                return candidate;
+        }
+        return -1;
+    }
+
+    private int FindFirstEnabledButton()
+    {
+        for (int index = 0; index < currentButtons.Length; index++)
+            if (currentButtons[index].interactable)
+                return index;
+        return -1;
+    }
+
+    private void HandleKeyboardNavigation()
+    {
+        if (transitioning || Keyboard.current == null)
+            return;
+
+        bool moved = false;
+        if (Keyboard.current.upArrowKey.wasPressedThisFrame)
+        {
+            keyboardSelection = FindEnabledButton(keyboardSelection, -1);
+            moved = true;
+        }
+        else if (Keyboard.current.downArrowKey.wasPressedThisFrame)
+        {
+            keyboardSelection = FindEnabledButton(keyboardSelection, 1);
+            moved = true;
+        }
+
+        if (moved)
+        {
+            keyboardNavigationActive = true;
+            hoveredButton = -1;
+            SetMenuVisible(true);
+            SelectKeyboardButton();
+        }
+
+        if (Keyboard.current.enterKey.wasPressedThisFrame || Keyboard.current.numpadEnterKey.wasPressedThisFrame)
+        {
+            keyboardNavigationActive = true;
+            hoveredButton = -1;
+            SetMenuVisible(true);
+            SelectKeyboardButton();
+            if (keyboardSelection >= 0)
+                currentButtons[keyboardSelection].onClick.Invoke();
+        }
+    }
+
+    private void SelectKeyboardButton()
+    {
+        if (keyboardSelection >= 0 && currentButtons[keyboardSelection].interactable && EventSystem.current != null)
+            EventSystem.current.SetSelectedGameObject(currentButtons[keyboardSelection].gameObject);
+        RefreshButtonVisuals();
+    }
+
+    private void RefreshButtonVisuals()
+    {
+        for (int index = 0; index < currentButtons.Length; index++)
+        {
+            bool hasHover = !keyboardNavigationActive && hoveredButton >= 0;
+            bool active = currentButtons[index].interactable &&
+                          (hasHover ? index == hoveredButton : index == keyboardSelection);
+            var image = currentButtons[index].GetComponent<Image>();
+            var text = currentButtons[index].GetComponentInChildren<Text>();
+            image.color = active
+                ? new Color(0.76f, 0.54f, 0.2f, currentPage == MenuPage.Main ? 0.32f : 0.2f)
+                : Color.clear;
+            if (text != null)
+            {
+                if (!currentButtons[index].interactable)
+                    text.color = new Color(0.48f, 0.45f, 0.39f, 1f);
+                else
+                    text.color = active
+                        ? new Color(1f, 0.9f, 0.65f, 1f)
+                        : new Color(0.91f, 0.79f, 0.52f, 1f);
+            }
+        }
+    }
+
+    private void HandlePointerVisibility()
+    {
+        if (Mouse.current == null || transitioning)
+            return;
+
+        Vector2 position = Mouse.current.position.ReadValue();
+        bool pointerMoved = !pointerPositionInitialized || Vector2.Distance(position, lastPointerPosition) > 0.5f;
+        if (pointerMoved)
+        {
+            keyboardNavigationActive = false;
+            pointerPositionInitialized = true;
+            lastPointerPosition = position;
+            lastPointerMotionTime = Time.unscaledTime;
+            bool nearPanel = RectTransformUtility.RectangleContainsScreenPoint(menuPanel, position, null) ||
+                             Vector2.Distance(position, RectTransformUtility.WorldToScreenPoint(null, menuPanel.position)) <= pointerRevealDistance;
+            SetMenuVisible(nearPanel);
+        }
+
+        int nextHoveredButton = -1;
+        for (int index = 0; !keyboardNavigationActive && index < currentButtons.Length; index++)
+        {
+            if (currentButtons[index].interactable &&
+                RectTransformUtility.RectangleContainsScreenPoint(currentButtons[index].transform as RectTransform, position, null))
+            {
+                nextHoveredButton = index;
+                break;
+            }
+        }
+        if (hoveredButton != nextHoveredButton)
+        {
+            hoveredButton = nextHoveredButton;
+            RefreshButtonVisuals();
+        }
+
+        if (!pointerMoved && Time.unscaledTime - lastPointerMotionTime >= idleHideDelay)
+        {
+            SetMenuVisible(false);
+        }
+    }
+
+    private void SelectOption(int index)
+    {
+        if (transitioning || index < 0 || index >= currentButtons.Length || !currentButtons[index].interactable)
+            return;
+
+        SetMenuVisible(false);
+        if (currentPage == MenuPage.Main)
+        {
+            switch (index)
+            {
+                case 0: BeginTransition(startTransition, VideoAction.StartGame, false); break;
+                case 1: BeginTransition(levelTransition, VideoAction.EnterLevels, false); break;
+                case 2: ExitGameButtonClicked(); break;
+            }
+            return;
+        }
+
+        if (index == 5)
+        {
+            BeginTransition(levelTransition, VideoAction.ReturnToMain, true);
+            return;
+        }
+
+        // Level buttons are gated by saved progression; scene loading will be added with the level-loading work.
+        Debug.Log($"Level {index + 1} selected. Scene loading is not connected yet.");
+    }
+
+    private void BeginTransition(VideoClip clip, VideoAction action, bool reverse)
+    {
+        if (clip == null)
+        {
+            Debug.LogError($"Cannot play menu transition for {action}: its VideoClip is not assigned.");
+            SetMenuVisible(true);
+            return;
+        }
+
+        transitioning = true;
+        reverseTransition = reverse;
+        reverseSeekPending = false;
+        videoAction = action;
+        videoPlayer.Stop();
+        videoPlayer.clip = clip;
+        videoPlayer.isLooping = false;
+        videoPlayer.playbackSpeed = 1f;
+        videoPlayer.prepareCompleted -= OnTransitionPrepared;
+        videoPlayer.prepareCompleted += OnTransitionPrepared;
+        videoPlayer.Prepare();
+    }
+
+    private void OnTransitionPrepared(VideoPlayer source)
+    {
+        source.prepareCompleted -= OnTransitionPrepared;
+        if (reverseTransition)
+        {
+            // Negative playback speed is unsupported here, so seek through the clip from end to start.
+            if (source.canSetTime)
+            {
+                source.Pause();
+                reverseFrameDuration = source.frameRate > 0 ? Math.Max(1.0 / source.frameRate, 1.0 / 30.0) : 1.0 / 30.0;
+                reverseTime = Math.Max(0, source.length - reverseFrameDuration);
+                reverseSeekPending = true;
+                reverseSeekStartedAt = Time.unscaledTime;
+                nextReverseFrameTime = Time.unscaledTime;
+                source.seekCompleted -= OnReverseSeekCompleted;
+                source.seekCompleted += OnReverseSeekCompleted;
+                source.time = reverseTime;
+            }
+            else
+            {
+                Debug.LogWarning("This platform cannot seek through the transition backwards. Playing it forwards instead.");
+                PlayTransitionForwards(source);
+                return;
+            }
+        }
+        else
+        {
+            source.time = 0;
+            source.playbackSpeed = 1f;
+        }
+        if (!reverseTransition)
+            source.Play();
+    }
+
+    private void OnReverseSeekCompleted(VideoPlayer source)
+    {
+        if (!transitioning || !reverseTransition)
+            return;
+
+        reverseSeekPending = false;
+        nextReverseFrameTime = Time.unscaledTime + (float)reverseFrameDuration;
+    }
+
+    private void PlayTransitionForwards(VideoPlayer source)
+    {
+        source.seekCompleted -= OnReverseSeekCompleted;
+        reverseTransition = false;
+        reverseSeekPending = false;
+        source.Stop();
+        source.playbackSpeed = 1f;
+        source.time = 0;
+        source.Play();
+    }
+
+    private void OnVideoFinished(VideoPlayer source)
+    {
+        if (transitioning)
+        {
+            FinishVideoAction();
+            return;
+        }
+
+        if (currentPage == MenuPage.Main)
+            PlayMainMenuLoop();
+        else
+            PlayLoop(levelMenuLoop);
+    }
+
+    private void FinishVideoAction()
+    {
+        if (!transitioning)
+            return;
+
+        videoPlayer.seekCompleted -= OnReverseSeekCompleted;
+        reverseSeekPending = false;
+        transitioning = false;
+        switch (videoAction)
+        {
+            case VideoAction.EnterLevels:
+                PlayLoop(levelMenuLoop);
+                ShowLevelMenu();
+                break;
+            case VideoAction.ReturnToMain:
+                PlayMainMenuLoop();
+                ShowMainMenu();
+                break;
+            case VideoAction.StartGame:
+                Debug.Log("Start transition finished. Level 1 loading will be connected in the level-loading work.");
+                SetMenuVisible(false);
+                break;
+        }
+        videoAction = VideoAction.None;
+    }
+
+    private void PlayMainMenuLoop()
+    {
+        VideoClip clip = UnityEngine.Random.value < mainLoopChance ? mainMenuLoop : alternateMainMenuLoop;
+        PlayLoop(clip);
+    }
+
+    private void PlayLoop(VideoClip clip)
+    {
+        if (clip == null)
+        {
+            Debug.LogError("A required main-menu VideoClip is not assigned.");
+            return;
+        }
+        videoPlayer.Stop();
+        videoPlayer.clip = clip;
+        videoPlayer.playbackSpeed = 1f;
+        videoPlayer.isLooping = true;
+        videoPlayer.Play();
+    }
+
+    private void SetMenuVisible(bool visible)
+    {
+        menuVisible = visible;
+        if (visible)
+            lastPointerMotionTime = Time.unscaledTime;
     }
 
     public void ExitGameButtonClicked()
     {
-        #if UNITY_EDITOR
-            UnityEditor.EditorApplication.isPlaying = false;
-        #else
-            Application.Quit();
-        #endif
+#if UNITY_EDITOR
+        UnityEditor.EditorApplication.isPlaying = false;
+#else
+        Application.Quit();
+#endif
+    }
+
+    /// <summary>Unlock a level for future progression triggers and persist the change.</summary>
+    public void UnlockLevel(int levelNumber)
+    {
+        LevelProgression.UnlockLevel(levelNumber);
+        if (currentPage == MenuPage.Levels)
+            ShowLevelMenu();
+    }
+
+    private static void StretchToParent(RectTransform rectTransform)
+    {
+        rectTransform.anchorMin = Vector2.zero;
+        rectTransform.anchorMax = Vector2.one;
+        rectTransform.offsetMin = Vector2.zero;
+        rectTransform.offsetMax = Vector2.zero;
+    }
+
+    private void OnDestroy()
+    {
+        if (videoPlayer != null)
+        {
+            videoPlayer.loopPointReached -= OnVideoFinished;
+            videoPlayer.seekCompleted -= OnReverseSeekCompleted;
+        }
+        if (videoTexture != null)
+        {
+            videoTexture.Release();
+            Destroy(videoTexture);
+        }
+    }
+}
+
+/// <summary>Stores unlocked level flags so gameplay code can persist progression.</summary>
+public static class LevelProgression
+{
+    private const string ProgressFileName = "progress.json";
+    private static ProgressData progress;
+
+    public static void Load()
+    {
+        if (progress != null)
+            return;
+
+        string path = Path.Combine(Application.persistentDataPath, ProgressFileName);
+        if (File.Exists(path))
+        {
+            try
+            {
+                progress = JsonUtility.FromJson<ProgressData>(File.ReadAllText(path));
+            }
+            catch (Exception exception)
+            {
+                Debug.LogWarning($"Could not read menu progression; using defaults. {exception.Message}");
+            }
+        }
+
+        if (progress == null)
+        {
+            progress = new ProgressData { level1 = true };
+            Save();
+        }
+    }
+
+    public static bool IsUnlocked(int levelNumber)
+    {
+        Load();
+        switch (levelNumber)
+        {
+            case 1: return progress.level1;
+            case 2: return progress.level2;
+            case 3: return progress.level3;
+            case 4: return progress.level4;
+            case 5: return progress.level5;
+            default: return false;
+        }
+    }
+
+    public static void UnlockLevel(int levelNumber)
+    {
+        Load();
+        switch (levelNumber)
+        {
+            case 1: progress.level1 = true; break;
+            case 2: progress.level2 = true; break;
+            case 3: progress.level3 = true; break;
+            case 4: progress.level4 = true; break;
+            case 5: progress.level5 = true; break;
+            default: Debug.LogWarning($"Level number {levelNumber} is outside the supported range 1-5."); return;
+        }
+        Save();
+    }
+
+    private static void Save()
+    {
+        string path = Path.Combine(Application.persistentDataPath, ProgressFileName);
+        try
+        {
+            File.WriteAllText(path, JsonUtility.ToJson(progress, true));
+        }
+        catch (Exception exception)
+        {
+            Debug.LogError($"Could not save menu progression. {exception.Message}");
+        }
+    }
+
+    [Serializable]
+    private class ProgressData
+    {
+        public bool level1 = true;
+        public bool level2;
+        public bool level3;
+        public bool level4;
+        public bool level5;
     }
 }
