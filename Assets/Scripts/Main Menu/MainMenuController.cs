@@ -208,11 +208,10 @@ public class MainMenuController : MonoBehaviour
         }
         else
         {
-            Transform levelColumn = CreateMenuColumn("Levels", 440f);
-            Transform returnColumn = CreateMenuColumn("Return", 230f);
-            for (int index = 0; index < labels.Length - 1; index++)
-                parents[index] = levelColumn;
-            parents[labels.Length - 1] = returnColumn;
+            Transform firstColumn = CreateMenuColumn("Levels 1-3", 380f);
+            Transform secondColumn = CreateMenuColumn("Levels 4-5 and Return", 380f);
+            for (int index = 0; index < labels.Length; index++)
+                parents[index] = index < 3 ? firstColumn : secondColumn;
         }
 
         for (int index = 0; index < labels.Length; index++)
