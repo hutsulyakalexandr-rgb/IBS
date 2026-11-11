@@ -46,6 +46,15 @@ public abstract class SkillEffect : MonoBehaviour
     // Override to return false for effects that persist (DoTs, shields, etc) and manage their own lifetime
     public virtual bool DestroyOnFinish => true;
 
+    // Extra conditions the effect needs before the skill can be cast (a free landing cell, etc).
+    // Called on the prefab before anything is spent, so it must not touch instance state.
+    // Targeting and range are already checked by SkillDefinition
+    public virtual bool CanUse(SkillDefinition skill, Character caster, Vector2Int targetCell, Character target,
+        GridManager gridManager)
+    {
+        return true;
+    }
+
     // Plays out the skill. The turn does not continue until this finishes
     public abstract IEnumerator Run(SkillContext context);
 }

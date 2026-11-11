@@ -11,22 +11,19 @@ public class InfoPanelController : MonoBehaviour
     [SerializeField]
     Healthbar healthbar = null;
 
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
-    void Start()
-    {
-        
-    }
-
-    // Update is called once per frame
-    void Update()
-    {
-        
-    }
+    [SerializeField]
+    Healthbar movementBar = null;
 
     public void Refresh(Character character)
     {
+        if (character == null)
+            return;
+
         characterNameText.text = character.Name;
-        healthbar.Owner = character;
+        if (healthbar != null)
+            healthbar.Owner = character;
+        if (movementBar != null)
+            movementBar.Owner = character;
         skillPanelController.Refresh(character);
     }
 }

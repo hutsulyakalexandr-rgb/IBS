@@ -240,10 +240,11 @@ public class NpcController : MonoBehaviour, ITurnActor
             Debug.LogWarning($"[NpcController]: {self.Name} has no attack skill assigned!");
             yield break;
         }
-        if (!skill.IsValidTarget(self, target))
-            yield break;
         // Area skills are centered on the target's cell
         Vector2Int targetCell = target.GetComponent<GridPlayer>().GridPosition;
+
+        if (!skill.CanUseOn(self, targetCell, target, gridPlayer.gridManager))
+            yield break;
 
         if (!skill.IsInRange(gridPlayer, targetCell))
             yield break;

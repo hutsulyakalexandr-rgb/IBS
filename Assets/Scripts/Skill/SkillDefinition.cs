@@ -77,6 +77,15 @@ public class SkillDefinition : ScriptableObject
         }
     }
 
+    // IsValidTarget plus any extra conditions from the effect. Use this before spending action points
+    public bool CanUseOn(Character caster, Vector2Int targetCell, Character targetAtCell, GridManager gridManager)
+    {
+        if (!IsValidTarget(caster, targetAtCell))
+            return false;
+
+        return EffectPrefab == null || EffectPrefab.CanUse(this, caster, targetCell, targetAtCell, gridManager);
+    }
+
     public bool IsSupportSkill =>
         Targeting == SkillTargeting.Self || Targeting == SkillTargeting.Ally || Targeting == SkillTargeting.AllyOrSelf;
 

@@ -80,12 +80,16 @@ public static class SkillArea
     // Snaps the direction from one cell to another to the nearest of the 8 grid directions
     public static Vector2Int GetDirection(Vector2Int from, Vector2Int to)
     {
-        Vector2Int delta = to - from;
+        return SnapToGridDirection(to - from);
+    }
 
-        if (delta == Vector2Int.zero)
+    // Snaps any grid-space vector (x = world x, y = world z) to the nearest of the 8 grid directions
+    public static Vector2Int SnapToGridDirection(Vector2 direction)
+    {
+        if (direction.sqrMagnitude < 0.0001f)
             return Vector2Int.zero;
 
-        float angle = Mathf.Atan2(delta.y, delta.x);
+        float angle = Mathf.Atan2(direction.y, direction.x);
         int octant = Mathf.RoundToInt(angle / (Mathf.PI / 4f));
 
         return new Vector2Int(

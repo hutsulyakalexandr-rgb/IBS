@@ -13,6 +13,38 @@ public class GridHighlight : MonoBehaviour
 
     public ReachableTileOverlay reachableTileOverlay;
 
+    [Header("Skill Preview")]
+    public Color offensiveRangeColor = new Color(1f, 0.35f, 0.25f, 0.18f);
+    public Color offensiveAreaColor = new Color(1f, 0.2f, 0.15f, 0.6f);
+    public Color supportRangeColor = new Color(0.3f, 0.9f, 0.5f, 0.18f);
+    public Color supportAreaColor = new Color(0.2f, 1f, 0.45f, 0.6f);
+    public Color invalidAreaColor = new Color(0.75f, 0.75f, 0.75f, 0.35f); // Area under the cursor when the skill can't be cast there
+
+    private TileOverlay skillOverlay;
+    private SkillPreviewState lastSkillPreviewState;
+    private bool hasSkillPreviewState;
+
+    // Everything the skill preview depends on. The overlay mesh is only rebuilt when this changes
+    private struct SkillPreviewState : System.IEquatable<SkillPreviewState>
+    {
+        public SkillDefinition Skill;
+        public Vector2Int CasterCell;
+        public Vector2Int HoverCell;
+        public bool HasHover;
+        public bool HoverInRange;
+        public bool HoverValid;
+
+        public bool Equals(SkillPreviewState other)
+        {
+            return Skill == other.Skill
+                && CasterCell == other.CasterCell
+                && HoverCell == other.HoverCell
+                && HasHover == other.HasHover
+                && HoverInRange == other.HoverInRange
+                && HoverValid == other.HoverValid;
+        }
+    }
+
     private Vector2Int currentGridPosition;
     private SkillDefinition selectedSkill;
     private int selectedSkillSlot = -1;
@@ -68,6 +100,7 @@ public class GridHighlight : MonoBehaviour
         if (reachableTileOverlay != null && player != null)
             reachableTileOverlay.Refresh();
         UpdateHighlight();
+        UpdateSkillPreview();
         UpdateDoubleActionPreview();
 
         if (Mouse.current != null)
@@ -164,7 +197,7 @@ public class GridHighlight : MonoBehaviour
                 previewDoubleAction = selectedSkill != null
                     && targetCharacter != null
                     && player.ActionPoints <= 0
-                    && selectedSkill.IsValidTarget(inputCharacter, targetCharacter)
+                    && selectedSkill.CanUseOn(inputCharacter, currentGridPosition, targetCharacter, gridManager)
                     && selectedSkill.IsInRange(player, currentGridPosition);
             }
             else if (gridManager.IsWalkable(currentGridPosition.x, currentGridPosition.y))
@@ -216,6 +249,89 @@ public class GridHighlight : MonoBehaviour
     {
         if (reachableTileOverlay != null)
             reachableTileOverlay.Hide();
+        HideSkillPreview();
+    }
+
+    private void OnDestroy()
+    {
+        if (skillOverlay != null)
+            Destroy(skillOverlay.gameObject);
+    }
+
+    private bool IsAimingSkill => selectedSkill != null && player != null && !player.IsMoving() && !isUsingSkill;
+
+    // Is the cell a legal place to cast the selected skill right now
+    private bool CanCastSelectedSkillAt(Vector2Int cell, out bool inRange)
+    {
+        inRange = selectedSkill.IsInRange(player, cell);
+        if (!inRange)
+            return false;
+
+        Character caster = player.GetComponent<Character>();
+        Character targetAtCell = gridManager.GetCharacterAt(cell.x, cell.y);
+        return selectedSkill.CanUseOn(caster, cell, targetAtCell, gridManager);
+    }
+
+    // Tints every cell in range of the selected skill, and the cells it would hit if cast at the hovered cell
+    private void UpdateSkillPreview()
+    {
+        if (!IsAimingSkill || gridManager == null)
+        {
+            HideSkillPreview();
+            return;
+        }
+
+        SkillPreviewState state = new SkillPreviewState
+        {
+            Skill = selectedSkill,
+            CasterCell = player.GridPosition,
+            HoverCell = currentGridPosition,
+            HasHover = hasValidHoverPosition,
+        };
+        if (state.HasHover)
+            state.HoverValid = CanCastSelectedSkillAt(currentGridPosition, out state.HoverInRange);
+
+        if (hasSkillPreviewState && state.Equals(lastSkillPreviewState))
+            return;
+
+        hasSkillPreviewState = true;
+        lastSkillPreviewState = state;
+
+        if (skillOverlay == null)
+            skillOverlay = TileOverlay.Create("Skill Preview Overlay", gridManager);
+
+        bool support = selectedSkill.IsSupportSkill;
+        skillOverlay.Clear();
+
+        // Cells the skill can be aimed at
+        for (int x = 0; x < gridManager.width; ++x)
+        {
+            for (int y = 0; y < gridManager.height; ++y)
+            {
+                Vector2Int cell = new Vector2Int(x, y);
+                if (selectedSkill.IsInRange(player, cell))
+                    skillOverlay.AddTile(cell, support ? supportRangeColor : offensiveRangeColor);
+            }
+        }
+
+        // Cells the skill would hit from the hovered cell. Drawn over the range tint
+        if (state.HasHover && state.HoverInRange)
+        {
+            Color areaColor = !state.HoverValid ? invalidAreaColor
+                : support ? supportAreaColor
+                : offensiveAreaColor;
+            skillOverlay.AddTiles(
+                selectedSkill.GetAffectedCells(state.CasterCell, currentGridPosition, gridManager), areaColor);
+        }
+
+        skillOverlay.Apply();
+    }
+
+    private void HideSkillPreview()
+    {
+        hasSkillPreviewState = false;
+        if (skillOverlay != null)
+            skillOverlay.Hide();
     }
 
     private void UpdateHighlight()
@@ -249,7 +365,7 @@ public class GridHighlight : MonoBehaviour
                 SetHightlightColor(Color.red);
                 ClearPathPreview();
             }
-            else
+            else if (!IsAimingSkill)
             {
                 List<Vector2Int> previewPath = null;
                 currentMovementRangeStatus = player != null && !player.IsMoving()
@@ -281,6 +397,19 @@ public class GridHighlight : MonoBehaviour
                 {
                     ClearPathPreview();
                 }
+            }
+
+            // While aiming a skill, clicks cast instead of moving, so drop the movement preview
+            // and color the cursor by whether the skill can be cast on this cell
+            if (IsAimingSkill && gridManager.IsValidGridPosition(GridPosition.x, GridPosition.y))
+            {
+                ClearPathPreview();
+                currentMovementRangeStatus = MovementRangeStatus.Unreachable;
+
+                bool canCast = CanCastSelectedSkillAt(GridPosition, out _);
+                Color castColor = selectedSkill.IsSupportSkill ? supportAreaColor : offensiveAreaColor;
+                castColor.a = 1f;
+                SetHightlightColor(canCast ? castColor : Color.red);
             }
 
             currentGridPosition = GridPosition;
@@ -331,9 +460,9 @@ public class GridHighlight : MonoBehaviour
         if (playerCharacter == null)
             return;
 
-        if (!selectedSkill.IsValidTarget(playerCharacter, targetCharacter))
+        if (!selectedSkill.CanUseOn(playerCharacter, currentGridPosition, targetCharacter, gridManager))
         {
-            Debug.Log($"Not a valid target for {selectedSkill.Name}!");
+            Debug.Log($"Can't use {selectedSkill.Name} there!");
             return;
         }
 
