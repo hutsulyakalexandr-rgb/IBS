@@ -185,7 +185,10 @@ public class GridPlayer : MonoBehaviour
 
     public void ResetMovementPoints()
     {
-        movementPoints = movementPointsPerTurn;
+        Character character = GetComponent<Character>();
+        int bonus = character != null && character.Statuses != null ? character.Statuses.BonusMovementPoints : 0;
+
+        movementPoints = Mathf.Max(0, movementPointsPerTurn + bonus);
         actionPoints = actionPointsPerTurn;
         IsDoubleActionActive = false;
         SetUndoCheckpoint();
@@ -215,6 +218,36 @@ public class GridPlayer : MonoBehaviour
         if (projectedMovementSpent <= movementPointsPerTurn * 2)
             return MovementRangeStatus.Borrowed;
         return MovementRangeStatus.BeyondBorrowed;
+    }
+
+    // For mid-turn movement buffs. Also raises the undo checkpoint so undoing doesn't take the points back
+    public void AddMovementPoints(int amount)
+    {
+        movementPoints = Mathf.Max(0, movementPoints + amount);
+        undoCheckpointMovementPoints = Mathf.Max(0, undoCheckpointMovementPoints + amount);
+    }
+
+    // Instantly moves to a cell without walking or spending movement points (blinks, knockbacks, etc).
+    // The caller is responsible for checking that the cell is free
+    public bool Teleport(Vector2Int cell)
+    {
+        if (isMoving || isUndoingMovement || !gridManager.IsWalkable(cell.x, cell.y))
+            return false;
+
+        path = null;
+        gridX = cell.x;
+        gridY = cell.y;
+        targetGridPosition = cell;
+        UpdateWorldPosition();
+        targetWorldPosition = transform.position;
+
+        // The old trail no longer leads anywhere sensible
+        SetUndoCheckpoint();
+
+        if (pathVisualizer != null)
+            pathVisualizer.ClearPath();
+
+        return true;
     }
 
     public void UndoMovement()

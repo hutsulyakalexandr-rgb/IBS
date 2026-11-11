@@ -9,7 +9,8 @@ public enum SkillTargeting
     Enemy,
     Ally,
     Self,
-    Cell // Any cell in range, occupied or not
+    Cell, // Any cell in range, occupied or not
+    AllyOrSelf
 }
 
 [CreateAssetMenu(fileName = "New Skill Definition", menuName = "Character/Skill Definition", order = 1)]
@@ -23,8 +24,13 @@ public class SkillDefinition : ScriptableObject
 
     public SkillTargeting Targeting = SkillTargeting.Enemy;
 
-    // Spawned when the skill is used and destroyed when it finishes. Null uses a plain damage effect
+    // Spawned when the skill is used and destroyed when it finishes.
+    // Null picks a default: SupportEffect for Self/Ally/AllyOrSelf skills, otherwise DamageEffect
     public SkillEffect EffectPrefab = null;
+
+    // Optional buff/debuff. The default effects put it on every enemy hit (DamageEffect)
+    // or every ally/self in the area (SupportEffect)
+    public StatusEffectDefinition AppliedStatus = null;
 
     // What the number means is up to the effect: damage, healing, shield amount, etc
     [FormerlySerializedAs("DamageMin")]
@@ -64,10 +70,15 @@ public class SkillDefinition : ScriptableObject
                 return targetAtCell == caster;
             case SkillTargeting.Ally:
                 return caster.IsAlly(targetAtCell);
+            case SkillTargeting.AllyOrSelf:
+                return targetAtCell == caster || caster.IsAlly(targetAtCell);
             default:
                 return caster.IsEnemy(targetAtCell);
         }
     }
+
+    public bool IsSupportSkill =>
+        Targeting == SkillTargeting.Self || Targeting == SkillTargeting.Ally || Targeting == SkillTargeting.AllyOrSelf;
 
     public bool IsInRange(GridPlayer caster, Vector2Int targetCell)
     {
@@ -76,6 +87,9 @@ public class SkillDefinition : ScriptableObject
 
         int dx = Mathf.Abs(targetCell.x - caster.gridX);
         int dy = Mathf.Abs(targetCell.y - caster.gridY);
+
+        if (Targeting == SkillTargeting.AllyOrSelf && dx == 0 && dy == 0)
+            return true;
 
         // Diagonal movement counts as one tile.
         return Mathf.Max(dx, dy) <= Range && (dx != 0 || dy != 0);
@@ -102,9 +116,14 @@ public class SkillDefinition : ScriptableObject
         GridManager gridManager = casterGridPlayer.gridManager;
 
         Vector3 spawnPosition = gridManager.GridToWorld(targetCell.x, targetCell.y);
-        SkillEffect effect = EffectPrefab != null
-            ? Instantiate(EffectPrefab, spawnPosition, Quaternion.identity)
-            : new GameObject($"{Name} (Effect)").AddComponent<DamageEffect>();
+        SkillEffect effect;
+
+        if (EffectPrefab != null)
+            effect = Instantiate(EffectPrefab, spawnPosition, Quaternion.identity);
+        else if (IsSupportSkill)
+            effect = new GameObject($"{Name} (Effect)").AddComponent<SupportEffect>();
+        else
+            effect = new GameObject($"{Name} (Effect)").AddComponent<DamageEffect>();
 
         List<Vector2Int> affectedCells = GetAffectedCells(casterGridPlayer.GridPosition, targetCell, gridManager);
         SkillContext context = new SkillContext(this, caster, targetCell, target, affectedCells, gridManager);

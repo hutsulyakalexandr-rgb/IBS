@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a56e351897e60c248ba5e92c60387a97, type: 3}
+  m_Name: Hex
+  m_EditorClassIdentifier: Assembly-CSharp::SkillDefinition
+  Name: Hex
+  Description: 'An enemy takes 25% more damage until the end of their next turn. Range: <color=#0088AA>3 tiles</color>'
+  Image: {fileID: 21300000, guid: 2531e15fe967a354d9d28c9cfc1d71ca, type: 3}
+  Targeting: 0
+  EffectPrefab: {fileID: 0}
+  AppliedStatus: {fileID: 11400000, guid: 88a3bf0c6fb34f618713d19bb0cd4e1c, type: 2}
+  MagnitudeMin: 0
+  MagnitudeMax: 0
+  CriticalChance: 0
+  CriticalMult: 1.5
+  CastTime: 0
+  LifeTime: 1
+  Range: 3
+  AreaShape: 0
+  AreaSize: 1

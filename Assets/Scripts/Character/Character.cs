@@ -15,6 +15,9 @@ public class Character : MonoBehaviour
     public ITurnActor Controller { get; private set; }
     public bool IsDefeated => CurrentHP <= 0;
 
+    // Active buffs and debuffs. See StatusEffectDefinition
+    public StatusEffects Statuses { get; private set; }
+
     private Animator animationController = null;
 
     // The character has a set of SkillDefinitions.
@@ -24,6 +27,11 @@ public class Character : MonoBehaviour
 
     [Header("Base Skills")]
     public SkillDefinition[] baseSkills = new SkillDefinition[2];
+
+    // Leave the second base skill empty and set a pool to roll it at random when the level starts.
+    // Assign the second base skill directly to hand pick it instead
+    [Header("Random Secondary Skill")]
+    public SkillPool secondarySkillPool;
 
     [Header("Stolen Skill")]
     public SkillDefinition stolenSkill;
@@ -74,6 +82,37 @@ public class Character : MonoBehaviour
     {
         Controller = GetComponent<ITurnActor>();
         animationController = GetComponentInChildren<Animator>();
+        Statuses = new StatusEffects(this);
+
+        AssignRandomSecondarySkill();
+    }
+
+    private void AssignRandomSecondarySkill()
+    {
+        if (secondarySkillPool == null)
+            return;
+
+        if (baseSkills == null || baseSkills.Length < 2)
+            System.Array.Resize(ref baseSkills, 2);
+
+        if (baseSkills[1] != null)
+            return;
+
+        baseSkills[1] = secondarySkillPool.PickRandom();
+
+        if (baseSkills[1] != null)
+            Debug.Log($"[Character]: {Name} rolled {baseSkills[1].Name} as their secondary skill.");
+    }
+
+    public void Heal(int amount)
+    {
+        if (IsDefeated || amount <= 0)
+            return;
+
+        int before = CurrentHP;
+        CurrentHP += amount;
+
+        Debug.Log($"[{name}] healed {CurrentHP - before}. HP: {CurrentHP}/{MaxHP}");
     }
 
     public bool IsAlly(Character other)
@@ -109,6 +148,8 @@ public class Character : MonoBehaviour
 
         if (IsDefeated)
         {
+            Statuses.Clear();
+
             if (attacker != null && attacker.Team == Team.Player && Team != Team.Player && stealableSkill != null)
             {
                 attacker.stolenSkill = stealableSkill;

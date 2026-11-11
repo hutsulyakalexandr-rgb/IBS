@@ -5,7 +5,8 @@ public enum Archetype
     None, // Outside the triangle; always neutral
     Dagger,
     Archer,
-    Polearm
+    Polearm,
+    Support // Outside the triangle like None, but marks the healer/buffer class
 }
 
 public enum Matchup

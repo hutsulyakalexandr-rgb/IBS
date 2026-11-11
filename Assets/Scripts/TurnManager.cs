@@ -95,6 +95,15 @@ public class TurnManager : MonoBehaviour
 
         Debug.Log($"[TurnManager]: ---> Turn: {CurrentTurnCharacter.Name} (Team: {CurrentTurnCharacter.Team})");
 
+        // Damage over time can defeat a character before they get to act
+        CurrentTurnCharacter.Statuses.OnTurnStarted();
+
+        if (CurrentTurnCharacter.IsDefeated)
+        {
+            StartNextTurn();
+            return;
+        }
+
         UpdateUserInterface();
 
         // Delegate turn execution to whichever controller is attached

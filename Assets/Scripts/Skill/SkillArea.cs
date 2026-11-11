@@ -71,6 +71,12 @@ public static class SkillArea
         return cells;
     }
 
+    // Grid distance where diagonal steps count as one, matching skill range
+    public static int ChebyshevDistance(Vector2Int a, Vector2Int b)
+    {
+        return Mathf.Max(Mathf.Abs(a.x - b.x), Mathf.Abs(a.y - b.y));
+    }
+
     // Snaps the direction from one cell to another to the nearest of the 8 grid directions
     public static Vector2Int GetDirection(Vector2Int from, Vector2Int to)
     {
