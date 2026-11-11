@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3c433c87e6c44b208c6c1bb9d9fff96d, type: 3}
+  m_Name: Support Skills
+  m_EditorClassIdentifier: Assembly-CSharp::SkillPool
+  Archetype: 4
+  Skills:
+  - {fileID: 11400000, guid: 2a237844e69c4125905674d15a777c36, type: 2}
+  - {fileID: 11400000, guid: d2fe97566c8847a3bc2a384f9c644b22, type: 2}
+  - {fileID: 11400000, guid: 2111370000ed49c08f5b680a7f863b76, type: 2}
+  - {fileID: 11400000, guid: 8d2bedd39df943efbb9ee6d391528a44, type: 2}

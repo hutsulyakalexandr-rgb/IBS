@@ -8,7 +8,10 @@ public class NpcController : MonoBehaviour, ITurnActor
     private Character self;
     private TurnManager turnManager;
     private GridPlayer gridPlayer;
-    [SerializeField] private SkillDefinition attackSkill;
+
+    // NPCs currently always use their first base skill
+    private SkillDefinition AttackSkill =>
+        self != null && self.baseSkills != null && self.baseSkills.Length > 0 ? self.baseSkills[0] : null;
 
     private void Awake()
     {
@@ -71,9 +74,9 @@ public class NpcController : MonoBehaviour, ITurnActor
             yield break;
         }
 
-        if (IsAdjacentTo(targetGridPlayer))
+        if (AttackSkill != null && AttackSkill.IsInRange(gridPlayer, targetGridPlayer.GridPosition))
         {
-            AttackTarget(target);
+            yield return AttackTarget(target);
             EndMyTurn();
             yield break;
         }
@@ -175,8 +178,7 @@ public class NpcController : MonoBehaviour, ITurnActor
             while (gridPlayer.IsMoving())
                 yield return null;
 
-            if (IsAdjacentTo(targetGridPlayer) && gridPlayer.ActionPoints > 0)
-                AttackTarget(target);
+            yield return AttackTarget(target);
         }
         else
         {
@@ -228,55 +230,30 @@ public class NpcController : MonoBehaviour, ITurnActor
             turnManager.EndTurn(self, false);
     }
 
-    private void AttackTarget(Character target)
+    // Uses the attack skill on the target if possible and waits for it to finish
+    private IEnumerator AttackTarget(Character target)
     {
-        if (target == null || target.IsDefeated)
-            return;
-        if (attackSkill == null)
+        SkillDefinition skill = AttackSkill;
+
+        if (skill == null)
         {
             Debug.LogWarning($"[NpcController]: {self.Name} has no attack skill assigned!");
-            return;
+            yield break;
         }
+        // Area skills are centered on the target's cell
+        Vector2Int targetCell = target.GetComponent<GridPlayer>().GridPosition;
 
-        // Check the skill's range, including diagonal distance.
-        int dx = Mathf.Abs(gridPlayer.gridX - target.GetComponent<GridPlayer>().gridX);
-        int dy = Mathf.Abs(gridPlayer.gridY - target.GetComponent<GridPlayer>().gridY);
+        if (!skill.CanUseOn(self, targetCell, target, gridPlayer.gridManager))
+            yield break;
 
-        if (Mathf.Max(dx, dy) > attackSkill.Range)
-            return;
+        if (!skill.IsInRange(gridPlayer, targetCell))
+            yield break;
         if (!gridPlayer.SpendActionPoint())
         {
             Debug.Log("[NpcController]: No action points remaining!");
-            return;
+            yield break;
         }
 
-        Vector3 lookPos = target.transform.position;
-        lookPos.y = 0;
-        self.transform.LookAt(lookPos);
-        self.DoAttack();
-
-        // Random damage between the minimum and maximum, inclusive.
-        int damage = Random.Range(attackSkill.DamageMin, attackSkill.DamageMax + 1);
-
-        // Check whether the attack is a critical hit.
-        bool isCritical = Random.value < Mathf.Clamp01(attackSkill.CriticalChance);
-
-        if (isCritical)
-            damage = Mathf.RoundToInt(damage * attackSkill.CriticalMult);
-
-        target.TakeDamage(damage, self);
-
-        string criticalText = isCritical ? " CRITICAL!" : "";
-
-        Debug.Log($"[{self.Name}]: Used {attackSkill.Name} on " + $"{target.Name} for {damage} damage.{criticalText}");
-        Debug.Log($"[NpcController]: Action points remaining: " + $"{gridPlayer.ActionPoints}");
-    }
-
-    private bool IsAdjacentTo(GridPlayer target)
-    {
-        int dx = Mathf.Abs(gridPlayer.gridX - target.gridX);
-        int dy = Mathf.Abs(gridPlayer.gridY - target.gridY);
-
-        return dx <= 1 && dy <= 1 && (dx != 0 || dy != 0);
+        yield return skill.Use(self, targetCell, target);
     }
 }

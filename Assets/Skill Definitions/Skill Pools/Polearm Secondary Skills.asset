@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3c433c87e6c44b208c6c1bb9d9fff96d, type: 3}
+  m_Name: Polearm Secondary Skills
+  m_EditorClassIdentifier: Assembly-CSharp::SkillPool
+  Archetype: 3
+  Skills:
+  - {fileID: 11400000, guid: 3863379a8c7944c28bc249e0d735fab8, type: 2}
+  - {fileID: 11400000, guid: 1903d0fd1260409bb9a5225166279a8c, type: 2}
+  - {fileID: 11400000, guid: 1516b60f7dfc45efa01266312f5f81c7, type: 2}

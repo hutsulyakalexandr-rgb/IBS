@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3c433c87e6c44b208c6c1bb9d9fff96d, type: 3}
+  m_Name: Ranger Secondary Skills
+  m_EditorClassIdentifier: Assembly-CSharp::SkillPool
+  Archetype: 2
+  Skills:
+  - {fileID: 11400000, guid: da4ecd8913f242b4b0b14d46bdc7e962, type: 2}
+  - {fileID: 11400000, guid: 750bbf5f4f654b8cb41d60c397dd986c, type: 2}
+  - {fileID: 11400000, guid: 4cd4236e9864438daf9b7dc8439f6271, type: 2}
+  - {fileID: 11400000, guid: 975a16156d974bbe97536b447e27327f, type: 2}
