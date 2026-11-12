@@ -134,6 +134,25 @@ public class GridManager : MonoBehaviour
         return neighbors;
     }
 
+    // Returns the living character standing on a tile, or null if it is empty
+    public Character GetCharacterAt(int x, int y)
+    {
+        GridPlayer[] gridPlayers = FindObjectsByType<GridPlayer>();
+
+        foreach (GridPlayer gridPlayer in gridPlayers)
+        {
+            if (gridPlayer.gridX != x || gridPlayer.gridY != y)
+                continue;
+
+            Character character = gridPlayer.GetComponent<Character>();
+
+            if (character != null && !character.IsDefeated)
+                return character;
+        }
+
+        return null;
+    }
+
     // This checks whether another character occupies a tile while allowing to exclude a particular character from the check.
     public bool IsOccupied(int x, int y, Character excludeCharacter = null)
     {

@@ -13,11 +13,11 @@ MonoBehaviour:
   m_Name: Fireball
   m_EditorClassIdentifier: Assembly-CSharp::SkillDefinition
   Name: Fireball
-  Description: 'A hot ball of fire. Deals <color="red">{DMG_MIN}-{DMG_MAX}</color>
+  Description: 'A hot ball of fire. Deals <color="red">{MIN}-{MAX}</color>
     damage.  Range: <color=#0088AA>4 tiles</color>'
   Image: {fileID: 21300000, guid: 9f69b220176e6964fbd87f5f158d45e3, type: 3}
-  DamageMin: 10
-  DamageMax: 14
+  MagnitudeMin: 10
+  MagnitudeMax: 14
   CriticalChance: 0
   CriticalMult: 1.5
   CastTime: 0

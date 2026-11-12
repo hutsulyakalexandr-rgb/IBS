@@ -13,6 +13,8 @@ public class SkillPanelController : MonoBehaviour
     private GridHighlight gridHighlight;
 
     private Button[] buttons;
+    private Outline[] selectionOutlines;
+    private int lastSelectedSkillSlot = -1;
 
     private Image[] images = null;
     private TMPro.TMP_Text[] texts = null;
@@ -30,6 +32,7 @@ public class SkillPanelController : MonoBehaviour
         }
 
         buttons = new Button[skillPanels.Length];
+        selectionOutlines = new Outline[skillPanels.Length];
         for (var i = 0; i < skillPanels.Length; ++i)
         {
             buttons[i] = skillPanels[i].GetComponent<Button>();
@@ -37,6 +40,19 @@ public class SkillPanelController : MonoBehaviour
             {
                 Debug.LogWarning($"[SkillPanelController]: No Button component found on skill panel {i}");
                 continue;
+            }
+
+            Graphic buttonGraphic = buttons[i].targetGraphic;
+            if (buttonGraphic != null)
+            {
+                selectionOutlines[i] = buttonGraphic.GetComponent<Outline>();
+                if (selectionOutlines[i] == null)
+                    selectionOutlines[i] = buttonGraphic.gameObject.AddComponent<Outline>();
+
+                selectionOutlines[i].effectColor = new Color(1f, 0.8f, 0.2f, 1f);
+                selectionOutlines[i].effectDistance = new Vector2(3f, 3f);
+                selectionOutlines[i].useGraphicAlpha = false;
+                selectionOutlines[i].enabled = false;
             }
 
             int slotIndex = i;
@@ -48,6 +64,20 @@ public class SkillPanelController : MonoBehaviour
     // Update is called once per frame
     void Update()
     {
+        if (gridHighlight == null || selectionOutlines == null)
+            return;
+
+        int selectedSlot = gridHighlight.SelectedSkillSlot;
+        if (selectedSlot == lastSelectedSkillSlot)
+            return;
+
+        for (int i = 0; i < selectionOutlines.Length; ++i)
+        {
+            if (selectionOutlines[i] != null)
+                selectionOutlines[i].enabled = i == selectedSlot;
+        }
+
+        lastSelectedSkillSlot = selectedSlot;
     }
 
     void Clear()
@@ -78,11 +108,7 @@ public class SkillPanelController : MonoBehaviour
         }
 
         images[i].sprite = def.Image;
-        string text = def.Description
-            .Replace("{DMG_MIN}", def.DamageMin.ToString())
-            .Replace("{DMG_MAX}", def.DamageMax.ToString());
-
-        texts[i].text = text;
+        texts[i].text = def.GetFormattedDescription();
     }
 
     public void Refresh(Character character)

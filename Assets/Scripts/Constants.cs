@@ -8,7 +8,11 @@ namespace Assets.Scripts
         // The default value to reset initiative to
         public static readonly int BaseInitiative = 50;
 
-        // The exhausted / double attack value to use should we implement that
+        // The next-turn initiative after using a double action
         public static readonly int ExhaustedInitiative = 100;
+
+        // Damage multipliers for the archetype combat triangle (see CombatTriangle)
+        public static readonly float StrongMatchupDamageFactor = 1.25f;
+        public static readonly float WeakMatchupDamageFactor = 0.75f;
 	}
 }

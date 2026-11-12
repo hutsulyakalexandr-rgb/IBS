@@ -9,10 +9,14 @@ public class Character : MonoBehaviour
 {
     public string Name = "";
     public Team Team = Team.Unassigned;
+    public Archetype Archetype = Archetype.None;
     public int Initiative = Constants.BaseInitiative;
     public Sprite portrait = null;
     public ITurnActor Controller { get; private set; }
     public bool IsDefeated => CurrentHP <= 0;
+
+    // Active buffs and debuffs. See StatusEffectDefinition
+    public StatusEffects Statuses { get; private set; }
 
     private Animator animationController = null;
 
@@ -24,8 +28,16 @@ public class Character : MonoBehaviour
     [Header("Base Skills")]
     public SkillDefinition[] baseSkills = new SkillDefinition[2];
 
+    // Leave the second base skill empty and set a pool to roll it at random when the level starts.
+    // Assign the second base skill directly to hand pick it instead
+    [Header("Random Secondary Skill")]
+    public SkillPool secondarySkillPool;
+
     [Header("Stolen Skill")]
     public SkillDefinition stolenSkill;
+
+    [Header("Skill Dropped On Defeat")]
+    public SkillDefinition stealableSkill;
 
     // The attack animation moves the character. This should be checked that it is
     // false before attempting a legitimate move otherwise issues may occur
@@ -70,6 +82,37 @@ public class Character : MonoBehaviour
     {
         Controller = GetComponent<ITurnActor>();
         animationController = GetComponentInChildren<Animator>();
+        Statuses = new StatusEffects(this);
+
+        AssignRandomSecondarySkill();
+    }
+
+    private void AssignRandomSecondarySkill()
+    {
+        if (secondarySkillPool == null)
+            return;
+
+        if (baseSkills == null || baseSkills.Length < 2)
+            System.Array.Resize(ref baseSkills, 2);
+
+        if (baseSkills[1] != null)
+            return;
+
+        baseSkills[1] = secondarySkillPool.PickRandom();
+
+        if (baseSkills[1] != null)
+            Debug.Log($"[Character]: {Name} rolled {baseSkills[1].Name} as their secondary skill.");
+    }
+
+    public void Heal(int amount)
+    {
+        if (IsDefeated || amount <= 0)
+            return;
+
+        int before = CurrentHP;
+        CurrentHP += amount;
+
+        Debug.Log($"[{name}] healed {CurrentHP - before}. HP: {CurrentHP}/{MaxHP}");
     }
 
     public bool IsAlly(Character other)
@@ -94,7 +137,7 @@ public class Character : MonoBehaviour
         Initiative = Mathf.Max(0, Initiative - amount);
     }
 
-    public void TakeDamage(int damage)
+    public void TakeDamage(int damage, Character attacker = null)
     {
         if (IsDefeated || damage <= 0)
             return;
@@ -105,6 +148,14 @@ public class Character : MonoBehaviour
 
         if (IsDefeated)
         {
+            Statuses.Clear();
+
+            if (attacker != null && attacker.Team == Team.Player && Team != Team.Player && stealableSkill != null)
+            {
+                attacker.stolenSkill = stealableSkill;
+                Debug.Log($"[{attacker.name}] stole {stealableSkill.Name} from [{name}]!");
+            }
+
             CharacterManager manager = FindAnyObjectByType<CharacterManager>();
 
             if (manager != null)
@@ -165,7 +216,7 @@ public class Character : MonoBehaviour
     {
         animationController?.SetBool("dead", true);
 
-        SkinnedMeshRenderer[] renderers = GetComponentsInChildren<SkinnedMeshRenderer>();
+        Renderer[] renderers = GetComponentsInChildren<Renderer>();
 
         yield return new WaitForSeconds(5f);
 
@@ -177,16 +228,33 @@ public class Character : MonoBehaviour
         const int CallsPerSecond = 10; // Higher number for smoother transitions
         const int TotalCalls = (int)(CallsPerSecond * DeathTimeSeconds);
 
-        for (int i = 0; i < TotalCalls; ++i)
+        Material fadeMaterial = null;
+        foreach (Renderer renderer in renderers)
+        {
+            if (renderer != null && renderer.materials.Length > 0)
+            {
+                fadeMaterial = renderer.materials[0];
+                break;
+            }
+        }
+
+        for (int i = 0; i < TotalCalls && fadeMaterial != null; ++i)
         {
             percentComplete += 1.0f / TotalCalls;
 
-            Color c = renderers[0].materials[0].color;
+            Color c = fadeMaterial.color;
             c.a = Mathf.Lerp(1, 0, percentComplete);
 
-            foreach (SkinnedMeshRenderer renderer in renderers)
+            foreach (Renderer renderer in renderers)
             {
-                renderer.materials[0].color = c;                
+                if (renderer == null)
+                    continue;
+
+                foreach (Material material in renderer.materials)
+                {
+                    if (material != null)
+                        material.color = c;
+                }
             }
             //transform.localScale = Vector3.Lerp(startScale, Vector3.zero, percentComplete);
 
