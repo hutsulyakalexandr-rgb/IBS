@@ -334,11 +334,6 @@ public class GridHighlight : MonoBehaviour
             skillOverlay.Hide();
     }
 
-    private void OnDisable()
-    {
-        reachableTileOverlay.Hide();
-    }
-
     private void UpdateHighlight()
     {
         hasValidHoverPosition = false;
