@@ -17,14 +17,14 @@ public class Checkerboard : MonoBehaviour
 
         GridManager gm = FindAnyObjectByType<GridManager>();
 
-        for (int i = 0; i < gm.height; ++i)
+        for (int x = 0; x < gm.width; ++x)
         {
-            for (int j = 0; j < gm.width; ++j)
+            for (int y = 0; y < gm.height; ++y)
             {
-                GameObject desiredPrefab = (i + j) % 2 == 0 ? cellOne : cellTwo;
+                GameObject desiredPrefab = (x + y) % 2 == 0 ? cellOne : cellTwo;
                 GameObject go = Instantiate(desiredPrefab);
 
-                Vector3 pos = gm.GridToWorld(i, j);
+                Vector3 pos = gm.GridToWorld(x, y);
                 // shift it down to the ground
                 pos.y = -0.5f;
                 go.transform.position = pos;
