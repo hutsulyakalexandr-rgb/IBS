@@ -13,6 +13,26 @@ public class GridHighlight : MonoBehaviour
 
     public ReachableTileOverlay reachableTileOverlay;
 
+    private void Awake()
+    {
+        if (gridManager == null)
+            gridManager = FindAnyObjectByType<GridManager>();
+
+        if (reachableTileOverlay == null)
+            reachableTileOverlay = FindAnyObjectByType<ReachableTileOverlay>();
+
+        if (reachableTileOverlay == null)
+        {
+            GameObject overlayObject = new GameObject("Reachable Tile Overlay");
+            reachableTileOverlay = overlayObject.AddComponent<ReachableTileOverlay>();
+        }
+
+        MeshRenderer overlayRenderer = reachableTileOverlay.GetComponent<MeshRenderer>();
+        Renderer highlightRenderer = GetComponent<Renderer>();
+        if (overlayRenderer != null && overlayRenderer.sharedMaterial == null && highlightRenderer != null)
+            overlayRenderer.sharedMaterial = highlightRenderer.sharedMaterial;
+    }
+
     [Header("Skill Preview")]
     public Color offensiveRangeColor = new Color(1f, 0.35f, 0.25f, 0.18f);
     public Color offensiveAreaColor = new Color(1f, 0.2f, 0.15f, 0.6f);
