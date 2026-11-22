@@ -51,7 +51,7 @@ public class Healthbar : MonoBehaviour
             }
             else
             {
-                text.text = $"{current} / {max} MP";
+                text.text = $"{current} / {max} Movement Points";
             }
         }
     }
