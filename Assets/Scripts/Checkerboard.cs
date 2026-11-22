@@ -23,6 +23,7 @@ public class Checkerboard : MonoBehaviour
             {
                 GameObject desiredPrefab = (x + y) % 2 == 0 ? cellOne : cellTwo;
                 GameObject go = Instantiate(desiredPrefab);
+                go.transform.parent = transform;
 
                 Vector3 pos = gm.GridToWorld(x, y);
                 // shift it down to the ground
@@ -30,8 +31,5 @@ public class Checkerboard : MonoBehaviour
                 go.transform.position = pos;
             }
         }
-
-        // grid is instantiated. we dont need this anymore
-        Destroy(gameObject);
     }
 }

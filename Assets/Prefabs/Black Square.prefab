@@ -12,7 +12,7 @@ GameObject:
   - component: {fileID: 5159606966455232483}
   - component: {fileID: 2268636833249585570}
   - component: {fileID: 713023206136793844}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Black Square
   m_TagString: Untagged
   m_Icon: {fileID: 0}

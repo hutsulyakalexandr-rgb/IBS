@@ -12,7 +12,7 @@ GameObject:
   - component: {fileID: 3812773794629832605}
   - component: {fileID: 4779717233512510983}
   - component: {fileID: 1139195665712165551}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: White Square
   m_TagString: Untagged
   m_Icon: {fileID: 0}
