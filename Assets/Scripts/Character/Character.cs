@@ -1,6 +1,7 @@
 using Assets.Scripts;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.UIElements;
 using static UnityEngine.Rendering.DebugUI;
@@ -217,51 +218,62 @@ public class Character : MonoBehaviour
         animationController?.SetBool("dead", true);
 
         Renderer[] renderers = GetComponentsInChildren<Renderer>();
+        List<Material> materials = new List<Material>();
 
         yield return new WaitForSeconds(5f);
 
         float percentComplete = 0.0f;
 
-        Vector3 startScale = transform.localScale;
-
         const float DeathTimeSeconds = 5.0f;
         const int CallsPerSecond = 10; // Higher number for smoother transitions
         const int TotalCalls = (int)(CallsPerSecond * DeathTimeSeconds);
 
-        Material fadeMaterial = null;
         foreach (Renderer renderer in renderers)
         {
-            if (renderer != null && renderer.materials.Length > 0)
+            if (renderer != null)
             {
-                fadeMaterial = renderer.materials[0];
-                break;
+                foreach (var mat in renderer.materials)
+                {
+                    if (mat != null)
+                    {
+                        materials.Add(mat);
+                        SetMaterialTransparent(mat);
+                    }
+                }
             }
         }
 
-        for (int i = 0; i < TotalCalls && fadeMaterial != null; ++i)
+        materials = materials.Distinct().ToList();
+
+        for (int i = 0; i < TotalCalls; ++i)
         {
             percentComplete += 1.0f / TotalCalls;
 
-            Color c = fadeMaterial.color;
-            c.a = Mathf.Lerp(1, 0, percentComplete);
-
-            foreach (Renderer renderer in renderers)
+            foreach (Material material in materials)
             {
-                if (renderer == null)
-                    continue;
-
-                foreach (Material material in renderer.materials)
+                if (material != null)
                 {
-                    if (material != null)
-                        material.color = c;
+                    Color c = material.color;
+                    var alpha = Mathf.Lerp(1, 0, percentComplete);
+                    material.SetColor("_BaseColor", new Color(c.r, c.g, c.b, alpha));
                 }
             }
-            //transform.localScale = Vector3.Lerp(startScale, Vector3.zero, percentComplete);
-
             yield return new WaitForSeconds(1.0f / CallsPerSecond);
         }
 
         // Don't destroy the gameobject in case we need it? example, to select a skill to steal?
         gameObject.SetActive(false);
+    }
+
+    private void SetMaterialTransparent(Material mat)
+    {
+        // Switch URP Lit Shader from Opaque to Transparent
+        mat.SetFloat("_Surface", 1); // 0 = Opaque, 1 = Transparent
+        mat.SetFloat("_Blend", 0);   // 0 = Alpha
+        mat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+        mat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+        mat.SetInt("_ZWrite", 0);
+        mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+        mat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
     }
 }
