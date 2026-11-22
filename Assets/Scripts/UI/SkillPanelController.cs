@@ -1,114 +1,53 @@
 using UnityEngine;
-using UnityEngine.UI;
 
+// Shows the current character's skills: their base skills, then the player's stolen skill.
+// Decides which skill goes in which SkillSlotUI; each slot handles its own visuals
 public class SkillPanelController : MonoBehaviour
 {
-    [SerializeField]
-    Character CurrentCharacter;
+    private const int StolenSkillSlot = 2;
+    private const string StolenSkillLockedMessage = "Unavailable. Kill a target to steal its skill";
 
-    [SerializeField]
-    GameObject[] skillPanels = null;
+    [SerializeField] private GridHighlight gridHighlight = null;
 
-    [SerializeField]
-    private GridHighlight gridHighlight;
+    private SkillSlotUI[] slots = null;
+    private int lastSelectedSlot = -1;
 
-    private Button[] buttons;
-    private Outline[] selectionOutlines;
-    private int lastSelectedSkillSlot = -1;
-
-    private Image[] images = null;
-    private TMPro.TMP_Text[] texts = null;
-
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
-    void Start()
+    private void Awake()
     {
-        images = new Image[skillPanels.Length];
-        texts = new TMPro.TMP_Text[skillPanels.Length];
+        // Slots are ordered by their position in the hierarchy
+        slots = GetComponentsInChildren<SkillSlotUI>(true);
 
-        for (var i = 0; i < skillPanels.Length; ++i)
+        if (slots.Length == 0)
         {
-            images[i] = skillPanels[i].transform.Find("Image").GetComponent<Image>();
-            texts[i] = skillPanels[i].GetComponentInChildren<TMPro.TMP_Text>();
+            Debug.LogWarning("[SkillPanelController]: No SkillSlotUI found in children");
         }
 
-        buttons = new Button[skillPanels.Length];
-        selectionOutlines = new Outline[skillPanels.Length];
-        for (var i = 0; i < skillPanels.Length; ++i)
+        for (int i = 0; i < slots.Length; ++i)
         {
-            buttons[i] = skillPanels[i].GetComponent<Button>();
-            if (buttons[i] == null)
-            {
-                Debug.LogWarning($"[SkillPanelController]: No Button component found on skill panel {i}");
-                continue;
-            }
-
-            Graphic buttonGraphic = buttons[i].targetGraphic;
-            if (buttonGraphic != null)
-            {
-                selectionOutlines[i] = buttonGraphic.GetComponent<Outline>();
-                if (selectionOutlines[i] == null)
-                    selectionOutlines[i] = buttonGraphic.gameObject.AddComponent<Outline>();
-
-                selectionOutlines[i].effectColor = new Color(1f, 0.8f, 0.2f, 1f);
-                selectionOutlines[i].effectDistance = new Vector2(3f, 3f);
-                selectionOutlines[i].useGraphicAlpha = false;
-                selectionOutlines[i].enabled = false;
-            }
-
             int slotIndex = i;
-
-            buttons[i].onClick.AddListener(() => gridHighlight.SelectedSkill(slotIndex));
+            slots[i].Clicked += () => gridHighlight.SelectedSkill(slotIndex);
         }
     }
 
-    // Update is called once per frame
-    void Update()
+    private void Update()
     {
-        if (gridHighlight == null || selectionOutlines == null)
+        if (gridHighlight == null)
+        {
             return;
+        }
 
         int selectedSlot = gridHighlight.SelectedSkillSlot;
-        if (selectedSlot == lastSelectedSkillSlot)
-            return;
-
-        for (int i = 0; i < selectionOutlines.Length; ++i)
+        if (selectedSlot == lastSelectedSlot)
         {
-            if (selectionOutlines[i] != null)
-                selectionOutlines[i].enabled = i == selectedSlot;
-        }
-
-        lastSelectedSkillSlot = selectedSlot;
-    }
-
-    void Clear()
-    {
-        for (int i = 0; i < skillPanels.Length; ++i) {
-            images[i].sprite = null;
-            texts[i].text = "";
-        }
-    }
-
-    void SetPanel(int i, SkillDefinition def, bool isPlayer = false)
-    {
-        // Null when a character has fewer than 3 skills
-        if (def == null)
-        {
-            images[i].sprite = null;
-            // For AI, this is an empty slot
-            // For players, it is the stolen skill slot
-            if (isPlayer) 
-            {
-                texts[i].text = "Unavailable. Kill a target to steal its skill";
-            }
-            else
-            {
-                texts[i].text = "";
-            }
             return;
         }
 
-        images[i].sprite = def.Image;
-        texts[i].text = def.GetFormattedDescription();
+        for (int i = 0; i < slots.Length; ++i)
+        {
+            slots[i].SetSelected(i == selectedSlot);
+        }
+
+        lastSelectedSlot = selectedSlot;
     }
 
     public void Refresh(Character character)
@@ -121,23 +60,38 @@ public class SkillPanelController : MonoBehaviour
 
         bool isPlayer = character.Controller is PlayerController;
 
-        for (int i = 0; i < skillPanels.Length; ++i)
+        for (int i = 0; i < slots.Length; ++i)
         {
-            SkillDefinition skill = null;
+            bool isStolenSkillSlot = isPlayer && i == StolenSkillSlot;
+            SkillDefinition skill = isStolenSkillSlot ? character.stolenSkill : GetBaseSkill(character, i);
 
-            if (i < 2)
+            if (skill != null)
             {
-                // First two panels display the character's base skills
-                if (character.baseSkills != null && i < character.baseSkills.Length)
-                    skill = character.baseSkills[i];
+                slots[i].SetSkill(skill);
             }
-            else if (i == 2 && isPlayer)
+            else
             {
-                // Third panel displays the player's personal stolen skill
-                skill = character.stolenSkill;
+                slots[i].SetEmpty(isStolenSkillSlot ? StolenSkillLockedMessage : string.Empty);
             }
-
-            SetPanel(i, skill, isPlayer && i == 2);
         }
+    }
+
+    private void Clear()
+    {
+        foreach (SkillSlotUI slot in slots)
+        {
+            slot.SetEmpty(string.Empty);
+        }
+    }
+
+    // Null when the character has no base skill for this slot
+    private static SkillDefinition GetBaseSkill(Character character, int slot)
+    {
+        if (slot >= StolenSkillSlot || character.baseSkills == null || slot >= character.baseSkills.Length)
+        {
+            return null;
+        }
+
+        return character.baseSkills[slot];
     }
 }
