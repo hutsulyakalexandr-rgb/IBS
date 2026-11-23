@@ -13,6 +13,8 @@ public class GridHighlight : MonoBehaviour
 
     public ReachableTileOverlay reachableTileOverlay;
 
+    private LayerMask lm;
+
     private void Awake()
     {
         if (gridManager == null)
@@ -31,6 +33,8 @@ public class GridHighlight : MonoBehaviour
         Renderer highlightRenderer = GetComponent<Renderer>();
         if (overlayRenderer != null && overlayRenderer.sharedMaterial == null && highlightRenderer != null)
             overlayRenderer.sharedMaterial = highlightRenderer.sharedMaterial;
+
+        lm = LayerMask.GetMask("Ground");
     }
 
     [Header("Skill Preview")]
@@ -365,8 +369,7 @@ public class GridHighlight : MonoBehaviour
 
         Vector2 mousePosition = Mouse.current.position.ReadValue();
         Ray ray = mainCamera.ScreenPointToRay(mousePosition);
-
-        if (Physics.Raycast(ray, out RaycastHit hit))
+        if (Physics.Raycast(ray, out RaycastHit hit, 100f, lm))
         {
             Vector2Int GridPosition = gridManager.WorldToGrid(hit.point);
             Vector3 worldPosition = gridManager.GridToWorld(GridPosition.x, GridPosition.y);
