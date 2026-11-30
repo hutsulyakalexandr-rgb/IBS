@@ -35,6 +35,7 @@ public class NpcController : MonoBehaviour, ITurnActor
 
     public virtual IEnumerator Think()
     {
+        float startTime = Time.time;
         Debug.Log("[NpcController]: My turn!");
 
         if (gridPlayer == null || gridPlayer.gridManager == null)
@@ -184,6 +185,16 @@ public class NpcController : MonoBehaviour, ITurnActor
         {
             Debug.Log("[NpcController]: Already near the player or unable to move.");
         }
+
+        // Each AI turn should have a fake wait to give the UI time to update
+        float endTime = Time.time;
+        float elapsed = endTime - startTime;
+        float diff = 1.5f - elapsed;
+        if (diff > 0)
+        {
+            yield return new WaitForSeconds(diff);
+        }
+
 
         EndMyTurn();
     }
