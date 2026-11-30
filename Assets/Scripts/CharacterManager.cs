@@ -61,11 +61,11 @@ public class CharacterManager : MonoBehaviour
     {
         ActiveCharacters.Remove(character);
 
-        if (character != null && character.Team != Team.Player)
+        if (character != null)
         {
             TurnManager turnManager = FindAnyObjectByType<TurnManager>();
             if (turnManager != null)
-                turnManager.CheckForVictory();
+                turnManager.CheckForCombatEnd();
         }
     }
 }
