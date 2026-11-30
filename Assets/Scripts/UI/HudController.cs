@@ -8,6 +8,21 @@ public class HudController : MonoBehaviour
     [SerializeField]
     InfoPanelController infoPanelController = null;
 
+    [SerializeField, Tooltip("Optional. Found among this HUD's children (including inactive) when unset.")]
+    GameOverDialog gameOverDialog = null;
+
+    public GameOverDialog GameOverDialog => gameOverDialog;
+
+    void Awake()
+    {
+        if (gameOverDialog == null)
+            gameOverDialog = GetComponentInChildren<GameOverDialog>(true);
+
+        // The dialog stays hidden until combat ends.
+        if (gameOverDialog != null)
+            gameOverDialog.Hide();
+    }
+
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
