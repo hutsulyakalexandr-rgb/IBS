@@ -61,12 +61,12 @@ public class TimelineController : MonoBehaviour
             if (!activeIcons.TryGetValue(character, out TimelineIconUI icon))
             {
                 icon = Instantiate(iconPrefab, iconContainer);
-                icon.Initialize(character, character.portrait, this);
+                icon.Initialize(character, this);
                 activeIcons.Add(character, icon);
             }
 
             float normalizedVal = Mathf.Clamp01(character.Initiative / maxInitiative);
-            icon.SetTargetX(normalizedVal * barWidth);
+            icon.SetTarget(character.Initiative, normalizedVal * barWidth);
         }
 
         // 3. Resolve Overlaps and Stacking
@@ -80,7 +80,7 @@ public class TimelineController : MonoBehaviour
 
         int previewInitiative = doubleAction ? Constants.ExhaustedInitiative : Constants.BaseInitiative;
         float normalizedVal = Mathf.Clamp01(previewInitiative / maxInitiative);
-        icon.SetTargetX(normalizedVal * barContainer.rect.width);
+        icon.SetTarget(previewInitiative, normalizedVal * barContainer.rect.width);
         ResolveOverlaps();
     }
 
