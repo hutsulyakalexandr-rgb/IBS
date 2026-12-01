@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 59d4f409aa724937ab735801b3a8e0c6, type: 3}
+  m_Name: SkillCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::SkillCatalog
+  skills:
+  - {fileID: 11400000, guid: 34ae5acd9091e3841807e3aa400fbf03, type: 2}
+  - {fileID: 11400000, guid: ead1c610c392cd149b315ff22c07ce66, type: 2}
+  - {fileID: 11400000, guid: cb8273098153f41499ecb661204349ad, type: 2}
+  - {fileID: 11400000, guid: 1fe249ea42c37ce4cbecb4a411999b6c, type: 2}
+  - {fileID: 11400000, guid: 65775a9caa838f947b1f41c214487aa1, type: 2}
+  - {fileID: 11400000, guid: 21370fb995010ed4faf361acb60ca81a, type: 2}
+  - {fileID: 11400000, guid: ec4835c5d8cc4b6e8eec484f171a35a2, type: 2}
+  - {fileID: 11400000, guid: 3c20c39838884ce1a2513e34d1d0dee6, type: 2}
+  - {fileID: 11400000, guid: 3f71fff2bd3d47d38026e064a07ad6df, type: 2}
+  - {fileID: 11400000, guid: 1516b60f7dfc45efa01266312f5f81c7, type: 2}
+  - {fileID: 11400000, guid: 1903d0fd1260409bb9a5225166279a8c, type: 2}
+  - {fileID: 11400000, guid: 3863379a8c7944c28bc249e0d735fab8, type: 2}
+  - {fileID: 11400000, guid: 4cd4236e9864438daf9b7dc8439f6271, type: 2}
+  - {fileID: 11400000, guid: 750bbf5f4f654b8cb41d60c397dd986c, type: 2}
+  - {fileID: 11400000, guid: da4ecd8913f242b4b0b14d46bdc7e962, type: 2}
+  - {fileID: 11400000, guid: 975a16156d974bbe97536b447e27327f, type: 2}
+  - {fileID: 11400000, guid: d2fe97566c8847a3bc2a384f9c644b22, type: 2}
+  - {fileID: 11400000, guid: 2111370000ed49c08f5b680a7f863b76, type: 2}
+  - {fileID: 11400000, guid: 8d2bedd39df943efbb9ee6d391528a44, type: 2}
+  - {fileID: 11400000, guid: 2a237844e69c4125905674d15a777c36, type: 2}

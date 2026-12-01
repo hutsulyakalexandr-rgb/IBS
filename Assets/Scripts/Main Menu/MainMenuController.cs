@@ -699,6 +699,11 @@ public static class LevelProgression
 {
     private const string ProgressFileName = "progress.json";
     private static ProgressData progress;
+    // SkillDefinition assets are shared ScriptableObjects. Keep checkpoint snapshots by
+    // level and stable player ID so loading an earlier level never sees a later skill.
+    private static readonly System.Collections.Generic.Dictionary<int, System.Collections.Generic.Dictionary<string, SkillDefinition>> skillCheckpoints
+        = new System.Collections.Generic.Dictionary<int, System.Collections.Generic.Dictionary<string, SkillDefinition>>();
+    private static SkillCatalog skillCatalog;
 
     public static void Load()
     {
@@ -765,9 +770,55 @@ public static class LevelProgression
 
     public static void CompleteLevel(int levelNumber)
     {
+        Load();
+        var snapshot = new System.Collections.Generic.Dictionary<string, SkillDefinition>();
+        foreach (Character character in UnityEngine.Object.FindObjectsByType<Character>(FindObjectsSortMode.None))
+        {
+            if (character != null && character.Team == Team.Player)
+                snapshot[character.ProgressionId] = character.stolenSkill;
+        }
+        skillCheckpoints[levelNumber] = snapshot;
+        progress.SetCheckpoint(levelNumber, snapshot);
         UnlockLevel(levelNumber);
         if (levelNumber < 5)
             UnlockLevel(levelNumber + 1);
+    }
+
+    public static void RestoreStolenSkill(Character character)
+    {
+        if (character == null)
+            return;
+
+        int currentLevel = GetCurrentLevelNumber();
+        int checkpointLevel = currentLevel - 1;
+        character.stolenSkill = null;
+        if (checkpointLevel <= 0)
+            return;
+
+        SkillDefinition skill = null;
+        if (skillCheckpoints.TryGetValue(checkpointLevel, out var snapshot))
+            snapshot.TryGetValue(character.ProgressionId, out skill);
+        if (skill == null)
+        {
+            Load();
+            string skillName = progress.GetCheckpointSkill(checkpointLevel, character.ProgressionId);
+            if (!string.IsNullOrEmpty(skillName))
+            {
+                SkillCatalog catalog = GetSkillCatalog();
+                if (catalog != null)
+                    skill = catalog.Find(skillName);
+                else
+                    Debug.LogError("SkillCatalog was not found at Resources/SkillCatalog.");
+            }
+        }
+        character.stolenSkill = skill;
+    }
+
+    private static SkillCatalog GetSkillCatalog()
+    {
+        if (skillCatalog == null)
+            skillCatalog = Resources.Load<SkillCatalog>("SkillCatalog");
+        return skillCatalog;
     }
 
     public static int GetCurrentLevelNumber()
@@ -813,6 +864,20 @@ public static class LevelProgression
     }
 
     [Serializable]
+    private class CharacterSkillData
+    {
+        public string characterId;
+        public string skillName;
+    }
+
+    [Serializable]
+    private class LevelSkillData
+    {
+        public int level;
+        public CharacterSkillData[] characters = Array.Empty<CharacterSkillData>();
+    }
+
+    [Serializable]
     private class ProgressData
     {
         public bool level1 = true;
@@ -820,5 +885,32 @@ public static class LevelProgression
         public bool level3;
         public bool level4;
         public bool level5;
+        public LevelSkillData[] skillCheckpoints = Array.Empty<LevelSkillData>();
+
+        public void SetCheckpoint(int level, System.Collections.Generic.Dictionary<string, SkillDefinition> skills)
+        {
+            var entries = new System.Collections.Generic.List<CharacterSkillData>();
+            foreach (var pair in skills)
+                entries.Add(new CharacterSkillData { characterId = pair.Key, skillName = pair.Value != null ? pair.Value.Name : "" });
+
+            var checkpoints = new System.Collections.Generic.List<LevelSkillData>(skillCheckpoints ?? Array.Empty<LevelSkillData>());
+            checkpoints.RemoveAll(item => item.level == level);
+            checkpoints.Add(new LevelSkillData { level = level, characters = entries.ToArray() });
+            skillCheckpoints = checkpoints.ToArray();
+            Save();
+        }
+
+        public string GetCheckpointSkill(int level, string characterId)
+        {
+            foreach (LevelSkillData checkpoint in skillCheckpoints ?? Array.Empty<LevelSkillData>())
+            {
+                if (checkpoint.level != level || checkpoint.characters == null)
+                    continue;
+                foreach (CharacterSkillData character in checkpoint.characters)
+                    if (character.characterId == characterId)
+                        return character.skillName;
+            }
+            return null;
+        }
     }
 }

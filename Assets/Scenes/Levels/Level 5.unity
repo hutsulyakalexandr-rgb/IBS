@@ -826,6 +826,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9ccb2da13d94cd84b9d8fd4a9c759c9f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Character
+  playerCharacterId: player-1
   Name: Player
   Team: 1
   Archetype: 0
@@ -3457,6 +3458,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9ccb2da13d94cd84b9d8fd4a9c759c9f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Character
+  playerCharacterId: player-2
   Name: Player
   Team: 1
   Archetype: 0
@@ -7120,6 +7122,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9ccb2da13d94cd84b9d8fd4a9c759c9f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Character
+  playerCharacterId: player-3
   Name: Player
   Team: 1
   Archetype: 0
