@@ -41,6 +41,7 @@ public class MainMenuController : MonoBehaviour
     private float lastPointerMotionTime;
     private Vector2 lastPointerPosition;
     private bool pointerPositionInitialized;
+    private GameObject resetConfirmation;
     private bool menuVisible = true;
     private int keyboardSelection;
     private int hoveredButton = -1;
@@ -179,7 +180,7 @@ public class MainMenuController : MonoBehaviour
         levelMenuPanel.gameObject.SetActive(false);
         mainMenuPanel.gameObject.SetActive(true);
         menuPanel = mainMenuPanel;
-        ReplaceButtons(new[] { "Start", "Levels", "Exit" }, new[] { true, true, true });
+        ReplaceButtons(new[] { "Start", "Levels", "Reset Progress", "Exit" }, new[] { true, true, true, true });
         SetMenuVisible(true);
     }
 
@@ -491,6 +492,15 @@ public class MainMenuController : MonoBehaviour
         if (transitioning || index < 0 || index >= currentButtons.Length || !currentButtons[index].interactable)
             return;
 
+        if (resetConfirmation != null)
+            return;
+
+        if (currentPage == MenuPage.Main && index == 2)
+        {
+            ShowResetConfirmation();
+            return;
+        }
+
         SetMenuVisible(false);
         if (currentPage == MenuPage.Main)
         {
@@ -498,7 +508,7 @@ public class MainMenuController : MonoBehaviour
             {
                 case 0: BeginTransition(startTransition, VideoAction.StartGame, false); break;
                 case 1: BeginTransition(levelTransition, VideoAction.EnterLevels, false); break;
-                case 2: ExitGameButtonClicked(); break;
+                case 3: ExitGameButtonClicked(); break;
             }
             return;
         }
@@ -510,6 +520,112 @@ public class MainMenuController : MonoBehaviour
         }
 
         LevelProgression.LoadLevel(index + 1);
+    }
+
+    private void ShowResetConfirmation()
+    {
+        resetConfirmation = new GameObject("Reset Progress Confirmation", typeof(RectTransform), typeof(Image));
+        resetConfirmation.transform.SetParent(menuCanvas.transform, false);
+        RectTransform overlayRect = resetConfirmation.GetComponent<RectTransform>();
+        overlayRect.anchorMin = Vector2.zero;
+        overlayRect.anchorMax = Vector2.one;
+        overlayRect.offsetMin = Vector2.zero;
+        overlayRect.offsetMax = Vector2.zero;
+        Image overlayImage = resetConfirmation.GetComponent<Image>();
+        overlayImage.color = new Color(0f, 0f, 0f, 0.72f);
+        overlayImage.raycastTarget = true;
+
+        var panelObject = new GameObject("Confirmation Panel", typeof(RectTransform), typeof(Image), typeof(VerticalLayoutGroup));
+        panelObject.transform.SetParent(resetConfirmation.transform, false);
+        RectTransform panelRect = panelObject.GetComponent<RectTransform>();
+        SetCentered(panelRect);
+        panelRect.sizeDelta = new Vector2(720f, 340f);
+        Image panelImage = panelObject.GetComponent<Image>();
+        panelImage.color = new Color(0.105f, 0.072f, 0.045f, 1f);
+        var panelOutline = panelObject.AddComponent<Outline>();
+        panelOutline.effectColor = new Color(0.69f, 0.49f, 0.22f, 0.95f);
+        panelOutline.effectDistance = new Vector2(3f, -3f);
+        VerticalLayoutGroup layout = panelObject.GetComponent<VerticalLayoutGroup>();
+        layout.padding = new RectOffset(42, 42, 38, 32);
+        layout.spacing = 24f;
+        layout.childAlignment = TextAnchor.MiddleCenter;
+        layout.childControlWidth = true;
+        layout.childControlHeight = false;
+        layout.childForceExpandWidth = true;
+        layout.childForceExpandHeight = false;
+
+        var messageObject = new GameObject("Confirmation Message", typeof(RectTransform), typeof(Text), typeof(LayoutElement));
+        messageObject.transform.SetParent(panelObject.transform, false);
+        Text message = messageObject.GetComponent<Text>();
+        message.text = "Reset all progress?\nOnly Level 1 will remain unlocked, and stolen skill checkpoints will be cleared.";
+        message.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        message.fontSize = 30;
+        message.alignment = TextAnchor.MiddleCenter;
+        message.color = new Color(0.95f, 0.9f, 0.79f, 1f);
+        message.raycastTarget = false;
+        messageObject.GetComponent<LayoutElement>().preferredHeight = 130f;
+
+        var buttonsObject = new GameObject("Confirmation Buttons", typeof(RectTransform), typeof(HorizontalLayoutGroup), typeof(LayoutElement));
+        buttonsObject.transform.SetParent(panelObject.transform, false);
+        var buttonsLayout = buttonsObject.GetComponent<HorizontalLayoutGroup>();
+        buttonsLayout.spacing = 24f;
+        buttonsLayout.childAlignment = TextAnchor.MiddleCenter;
+        buttonsLayout.childControlWidth = true;
+        buttonsLayout.childControlHeight = true;
+        buttonsLayout.childForceExpandWidth = true;
+        buttonsLayout.childForceExpandHeight = true;
+        buttonsObject.GetComponent<LayoutElement>().preferredHeight = 76f;
+
+        Button confirm = CreateConfirmationButton("Reset", buttonsObject.transform, new Color(0.48f, 0.12f, 0.08f, 1f));
+        Button cancel = CreateConfirmationButton("Cancel", buttonsObject.transform, new Color(0.28f, 0.2f, 0.12f, 1f));
+        confirm.onClick.AddListener(ConfirmResetProgress);
+        cancel.onClick.AddListener(CloseResetConfirmation);
+
+        currentButtons = new[] { confirm, cancel };
+        keyboardSelection = 1;
+        keyboardNavigationActive = true;
+        SelectKeyboardButton();
+    }
+
+    private Button CreateConfirmationButton(string label, Transform parent, Color color)
+    {
+        var buttonObject = new GameObject(label, typeof(RectTransform), typeof(Image), typeof(Button), typeof(LayoutElement));
+        buttonObject.transform.SetParent(parent, false);
+        Image image = buttonObject.GetComponent<Image>();
+        image.color = color;
+        Button button = buttonObject.GetComponent<Button>();
+        button.targetGraphic = image;
+        buttonObject.GetComponent<LayoutElement>().preferredHeight = 72f;
+
+        var textObject = new GameObject("Label", typeof(RectTransform), typeof(Text));
+        textObject.transform.SetParent(buttonObject.transform, false);
+        Text text = textObject.GetComponent<Text>();
+        text.text = label;
+        text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        text.fontSize = 30;
+        text.fontStyle = FontStyle.Bold;
+        text.alignment = TextAnchor.MiddleCenter;
+        text.color = new Color(0.95f, 0.86f, 0.67f, 1f);
+        text.raycastTarget = false;
+        StretchToParent(text.rectTransform);
+        return button;
+    }
+
+    private void CloseResetConfirmation()
+    {
+        if (resetConfirmation != null)
+            Destroy(resetConfirmation);
+        resetConfirmation = null;
+        ShowMainMenu();
+    }
+
+    private void ConfirmResetProgress()
+    {
+        if (resetConfirmation != null)
+            Destroy(resetConfirmation);
+        resetConfirmation = null;
+        LevelProgression.ResetProgress();
+        ShowMainMenu();
     }
 
     private void BeginTransition(VideoClip clip, VideoAction action, bool reverse)
@@ -699,6 +815,11 @@ public static class LevelProgression
 {
     private const string ProgressFileName = "progress.json";
     private static ProgressData progress;
+    // SkillDefinition assets are shared ScriptableObjects. Keep checkpoint snapshots by
+    // level and stable player ID so loading an earlier level never sees a later skill.
+    private static readonly System.Collections.Generic.Dictionary<int, System.Collections.Generic.Dictionary<string, SkillDefinition>> skillCheckpoints
+        = new System.Collections.Generic.Dictionary<int, System.Collections.Generic.Dictionary<string, SkillDefinition>>();
+    private static SkillCatalog skillCatalog;
 
     public static void Load()
     {
@@ -765,9 +886,73 @@ public static class LevelProgression
 
     public static void CompleteLevel(int levelNumber)
     {
+        Load();
+        var snapshot = new System.Collections.Generic.Dictionary<string, SkillDefinition>();
+        foreach (Character character in UnityEngine.Object.FindObjectsByType<Character>(FindObjectsSortMode.None))
+        {
+            if (character != null && character.Team == Team.Player)
+                snapshot[character.ProgressionId] = character.stolenSkill;
+        }
+        skillCheckpoints[levelNumber] = snapshot;
+        progress.SetCheckpoint(levelNumber, snapshot);
         UnlockLevel(levelNumber);
         if (levelNumber < 5)
             UnlockLevel(levelNumber + 1);
+    }
+
+    public static void ResetProgress()
+    {
+        string path = Path.Combine(Application.persistentDataPath, ProgressFileName);
+        try
+        {
+            if (File.Exists(path))
+                File.Delete(path);
+        }
+        catch (Exception exception)
+        {
+            Debug.LogError($"Could not delete saved progression before reset. {exception.Message}");
+        }
+
+        skillCheckpoints.Clear();
+        progress = new ProgressData { level1 = true };
+        Save();
+    }
+
+    public static void RestoreStolenSkill(Character character)
+    {
+        if (character == null)
+            return;
+
+        int currentLevel = GetCurrentLevelNumber();
+        int checkpointLevel = currentLevel - 1;
+        character.stolenSkill = null;
+        if (checkpointLevel <= 0)
+            return;
+
+        SkillDefinition skill = null;
+        if (skillCheckpoints.TryGetValue(checkpointLevel, out var snapshot))
+            snapshot.TryGetValue(character.ProgressionId, out skill);
+        if (skill == null)
+        {
+            Load();
+            string skillName = progress.GetCheckpointSkill(checkpointLevel, character.ProgressionId);
+            if (!string.IsNullOrEmpty(skillName))
+            {
+                SkillCatalog catalog = GetSkillCatalog();
+                if (catalog != null)
+                    skill = catalog.Find(skillName);
+                else
+                    Debug.LogError("SkillCatalog was not found at Resources/SkillCatalog.");
+            }
+        }
+        character.stolenSkill = skill;
+    }
+
+    private static SkillCatalog GetSkillCatalog()
+    {
+        if (skillCatalog == null)
+            skillCatalog = Resources.Load<SkillCatalog>("SkillCatalog");
+        return skillCatalog;
     }
 
     public static int GetCurrentLevelNumber()
@@ -813,6 +998,20 @@ public static class LevelProgression
     }
 
     [Serializable]
+    private class CharacterSkillData
+    {
+        public string characterId;
+        public string skillName;
+    }
+
+    [Serializable]
+    private class LevelSkillData
+    {
+        public int level;
+        public CharacterSkillData[] characters = Array.Empty<CharacterSkillData>();
+    }
+
+    [Serializable]
     private class ProgressData
     {
         public bool level1 = true;
@@ -820,5 +1019,32 @@ public static class LevelProgression
         public bool level3;
         public bool level4;
         public bool level5;
+        public LevelSkillData[] skillCheckpoints = Array.Empty<LevelSkillData>();
+
+        public void SetCheckpoint(int level, System.Collections.Generic.Dictionary<string, SkillDefinition> skills)
+        {
+            var entries = new System.Collections.Generic.List<CharacterSkillData>();
+            foreach (var pair in skills)
+                entries.Add(new CharacterSkillData { characterId = pair.Key, skillName = pair.Value != null ? pair.Value.Name : "" });
+
+            var checkpoints = new System.Collections.Generic.List<LevelSkillData>(skillCheckpoints ?? Array.Empty<LevelSkillData>());
+            checkpoints.RemoveAll(item => item.level == level);
+            checkpoints.Add(new LevelSkillData { level = level, characters = entries.ToArray() });
+            skillCheckpoints = checkpoints.ToArray();
+            Save();
+        }
+
+        public string GetCheckpointSkill(int level, string characterId)
+        {
+            foreach (LevelSkillData checkpoint in skillCheckpoints ?? Array.Empty<LevelSkillData>())
+            {
+                if (checkpoint.level != level || checkpoint.characters == null)
+                    continue;
+                foreach (CharacterSkillData character in checkpoint.characters)
+                    if (character.characterId == characterId)
+                        return character.skillName;
+            }
+            return null;
+        }
     }
 }

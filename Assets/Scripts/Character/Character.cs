@@ -9,6 +9,8 @@ using static UnityEngine.Rendering.DebugUI;
 public class Character : MonoBehaviour
 {
     public string Name = "";
+    [Tooltip("Stable identity across levels, such as player-1. If empty, the scene object name is used.")]
+    public string playerCharacterId = "";
     public Team Team = Team.Unassigned;
     public Archetype Archetype = Archetype.None;
     public int Initiative = Constants.BaseInitiative;
@@ -86,6 +88,19 @@ public class Character : MonoBehaviour
         Statuses = new StatusEffects(this);
 
         AssignRandomSecondarySkill();
+        if (Team == Team.Player)
+            LevelProgression.RestoreStolenSkill(this);
+    }
+
+    public string ProgressionId
+    {
+        get
+        {
+            if (!string.IsNullOrWhiteSpace(playerCharacterId))
+                return playerCharacterId.Trim();
+            // Unity's duplicate suffix is stable for the authored player objects across these levels.
+            return gameObject.name.Replace(" ", "-").ToLowerInvariant();
+        }
     }
 
     private void AssignRandomSecondarySkill()
