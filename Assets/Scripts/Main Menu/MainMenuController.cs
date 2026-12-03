@@ -23,7 +23,7 @@ public class MainMenuController : MonoBehaviour
     [SerializeField] private float pointerRevealDistance = 300f;
     [SerializeField] private float fadeSpeed = 5f;
 
-    private enum MenuPage { Main, Levels }
+    private enum MenuPage { Main, Levels, Instructions }
     private enum VideoAction { None, EnterLevels, ReturnToMain, StartGame }
 
     private VideoPlayer videoPlayer;
@@ -35,6 +35,9 @@ public class MainMenuController : MonoBehaviour
     private RectTransform menuPanel;
     private RectTransform mainMenuPanel;
     private RectTransform levelMenuPanel;
+    private RectTransform instructionsMenuPanel;
+    private ScrollRect instructionsScrollRect;
+    private Button[] instructionButtons = Array.Empty<Button>();
     private Button[] currentButtons = Array.Empty<Button>();
     private MenuPage currentPage;
     private VideoAction videoAction;
@@ -172,15 +175,27 @@ public class MainMenuController : MonoBehaviour
         SetCentered(levelMenuPanel);
         ConfigureLevelMenuPanel(levelsPanelObject);
         levelMenuPanel.gameObject.SetActive(false);
+
+        var instructionsPanelObject = new GameObject("Instructions", typeof(RectTransform), typeof(Image), typeof(Outline), typeof(Shadow), typeof(VerticalLayoutGroup), typeof(ContentSizeFitter));
+        instructionsPanelObject.transform.SetParent(menuObject.transform, false);
+        instructionsMenuPanel = instructionsPanelObject.GetComponent<RectTransform>();
+        SetCentered(instructionsMenuPanel);
+        ConfigureMainMenuPanel(instructionsPanelObject);
+        instructionsPanelObject.GetComponent<VerticalLayoutGroup>().enabled = false;
+        instructionsPanelObject.GetComponent<ContentSizeFitter>().enabled = false;
+        instructionsMenuPanel.sizeDelta = new Vector2(1420f, 960f);
+        BuildInstructionsPage();
+        instructionsMenuPanel.gameObject.SetActive(false);
     }
 
     private void ShowMainMenu()
     {
         currentPage = MenuPage.Main;
         levelMenuPanel.gameObject.SetActive(false);
+        instructionsMenuPanel.gameObject.SetActive(false);
         mainMenuPanel.gameObject.SetActive(true);
         menuPanel = mainMenuPanel;
-        ReplaceButtons(new[] { "Start", "Levels", "Reset Progress", "Exit" }, new[] { true, true, true, true });
+        ReplaceButtons(new[] { "Start", "Levels", "Instructions", "Reset Progress", "Exit" }, new[] { true, true, true, true, true });
         SetMenuVisible(true);
     }
 
@@ -189,6 +204,7 @@ public class MainMenuController : MonoBehaviour
         currentPage = MenuPage.Levels;
         mainMenuPanel.gameObject.SetActive(false);
         levelMenuPanel.gameObject.SetActive(true);
+        instructionsMenuPanel.gameObject.SetActive(false);
         menuPanel = levelMenuPanel;
         ReplaceButtons(
             new[] { "Level 1", "Level 2", "Level 3", "Level 4", "Level 5", "Return" },
@@ -198,6 +214,23 @@ public class MainMenuController : MonoBehaviour
                 LevelProgression.IsUnlocked(3), LevelProgression.IsUnlocked(4),
                 LevelProgression.IsUnlocked(5), true
             });
+        SetMenuVisible(true);
+    }
+
+    private void ShowInstructions()
+    {
+        currentPage = MenuPage.Instructions;
+        mainMenuPanel.gameObject.SetActive(false);
+        levelMenuPanel.gameObject.SetActive(false);
+        instructionsMenuPanel.gameObject.SetActive(true);
+        menuPanel = instructionsMenuPanel;
+        currentButtons = instructionButtons;
+        keyboardSelection = 0;
+        keyboardNavigationActive = false;
+        hoveredButton = -1;
+        instructionsScrollRect.verticalNormalizedPosition = 1f;
+        ConfigureNavigation();
+        SelectKeyboardButton();
         SetMenuVisible(true);
     }
 
@@ -215,7 +248,7 @@ public class MainMenuController : MonoBehaviour
             for (int index = 0; index < labels.Length; index++)
                 parents[index] = menuPanel;
         }
-        else
+        else if (currentPage == MenuPage.Levels)
         {
             Transform firstColumn = CreateMenuColumn("Levels 1-3", 380f);
             Transform secondColumn = CreateMenuColumn("Levels 4-5 and Return", 380f);
@@ -265,6 +298,114 @@ public class MainMenuController : MonoBehaviour
         keyboardNavigationActive = false;
         hoveredButton = -1;
         SelectKeyboardButton();
+    }
+
+    private void BuildInstructionsPage()
+    {
+        var headingObject = new GameObject("Instructions Heading", typeof(RectTransform), typeof(Text));
+        headingObject.transform.SetParent(instructionsMenuPanel, false);
+        var headingRect = headingObject.GetComponent<RectTransform>();
+        headingRect.anchorMin = new Vector2(0.05f, 0.88f);
+        headingRect.anchorMax = new Vector2(0.95f, 0.98f);
+        headingRect.offsetMin = Vector2.zero;
+        headingRect.offsetMax = Vector2.zero;
+        var heading = headingObject.GetComponent<Text>();
+        heading.text = "HOW TO PLAY";
+        heading.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        heading.fontSize = 42;
+        heading.fontStyle = FontStyle.Bold;
+        heading.alignment = TextAnchor.MiddleCenter;
+        heading.color = new Color(0.86f, 0.68f, 0.37f, 1f);
+        heading.raycastTarget = false;
+        var headingOutline = headingObject.AddComponent<Outline>();
+        headingOutline.effectColor = new Color(0.09f, 0.055f, 0.03f, 1f);
+        headingOutline.effectDistance = new Vector2(1f, -1f);
+
+        var viewportObject = new GameObject("Instructions Viewport", typeof(RectTransform), typeof(Image), typeof(RectMask2D), typeof(ScrollRect));
+        viewportObject.transform.SetParent(instructionsMenuPanel, false);
+        var viewport = viewportObject.GetComponent<RectTransform>();
+        viewport.anchorMin = new Vector2(0.06f, 0.14f);
+        viewport.anchorMax = new Vector2(0.94f, 0.86f);
+        viewport.offsetMin = Vector2.zero;
+        viewport.offsetMax = Vector2.zero;
+        var viewportImage = viewportObject.GetComponent<Image>();
+        viewportImage.color = new Color(0.035f, 0.024f, 0.016f, 0.72f);
+        instructionsScrollRect = viewportObject.GetComponent<ScrollRect>();
+        instructionsScrollRect.viewport = viewport;
+        instructionsScrollRect.horizontal = false;
+        instructionsScrollRect.vertical = true;
+        instructionsScrollRect.movementType = ScrollRect.MovementType.Clamped;
+        instructionsScrollRect.scrollSensitivity = 48f;
+
+        var contentObject = new GameObject("Instructions Content", typeof(RectTransform), typeof(VerticalLayoutGroup), typeof(ContentSizeFitter));
+        contentObject.transform.SetParent(viewport, false);
+        var contentRect = contentObject.GetComponent<RectTransform>();
+        contentRect.anchorMin = new Vector2(0f, 1f);
+        contentRect.anchorMax = new Vector2(1f, 1f);
+        contentRect.pivot = new Vector2(0.5f, 1f);
+        contentRect.anchoredPosition = Vector2.zero;
+        contentRect.sizeDelta = Vector2.zero;
+        var contentLayout = contentObject.GetComponent<VerticalLayoutGroup>();
+        contentLayout.padding = new RectOffset(34, 34, 28, 34);
+        contentLayout.spacing = 22f;
+        contentLayout.childAlignment = TextAnchor.UpperLeft;
+        contentLayout.childControlWidth = true;
+        contentLayout.childControlHeight = true;
+        contentLayout.childForceExpandWidth = true;
+        contentLayout.childForceExpandHeight = false;
+        var contentFitter = contentObject.GetComponent<ContentSizeFitter>();
+        contentFitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
+        contentFitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+        var textObject = new GameObject("Instructions Text", typeof(RectTransform), typeof(Text), typeof(LayoutElement));
+        textObject.transform.SetParent(contentObject.transform, false);
+        var text = textObject.GetComponent<Text>();
+        text.text = "GET STARTED\nTake turns controlling your squad. The timeline shows who acts next. Defeat every enemy to win.\n\n" +
+            "MOVE\nClick a reachable tile to follow the highlighted path. Characters usually have 5 movement points per turn. You can undo movement before taking an action.\n\n" +
+            "USE SKILLS\nSelect one of the active character's skill icons, then click a valid target or tile in range. Skills can damage enemies, support allies, or affect an area. Characters normally have 1 action point per turn. Click End Turn when you are done.\n\n" +
+            "MANAGE YOUR TURN\nSpending beyond your normal movement or action points triggers a double action and delays that character's next turn. Watch the initiative timeline.\n\n" +
+            "MATCHUPS\nDagger beats Archer, Archer beats Polearm, and Polearm beats Dagger. Strong matchups deal more damage; weak matchups deal less.\n\n" +
+            "STEAL SKILLS\nSome enemies leave a skill when defeated. The player who defeats them gains it in the third skill slot. Check skill descriptions and range in the HUD.";
+        text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        text.fontSize = 30;
+        text.lineSpacing = 1.12f;
+        text.alignment = TextAnchor.UpperLeft;
+        text.color = new Color(0.93f, 0.87f, 0.72f, 1f);
+        text.horizontalOverflow = HorizontalWrapMode.Wrap;
+        text.verticalOverflow = VerticalWrapMode.Truncate;
+        text.raycastTarget = false;
+        textObject.GetComponent<LayoutElement>().flexibleHeight = 0f;
+        instructionsScrollRect.content = contentRect;
+
+        var backObject = new GameObject("Back", typeof(RectTransform), typeof(Image), typeof(Button));
+        backObject.transform.SetParent(instructionsMenuPanel, false);
+        var backRect = backObject.GetComponent<RectTransform>();
+        backRect.anchorMin = new Vector2(0.39f, 0.025f);
+        backRect.anchorMax = new Vector2(0.61f, 0.115f);
+        backRect.offsetMin = Vector2.zero;
+        backRect.offsetMax = Vector2.zero;
+        var backImage = backObject.GetComponent<Image>();
+        backImage.color = Color.clear;
+        var backButton = backObject.GetComponent<Button>();
+        backButton.targetGraphic = backImage;
+        backButton.transition = Selectable.Transition.None;
+        backButton.onClick.AddListener(() => SelectOption(0));
+        var backTextObject = new GameObject("Label", typeof(RectTransform), typeof(Text));
+        backTextObject.transform.SetParent(backObject.transform, false);
+        var backText = backTextObject.GetComponent<Text>();
+        backText.text = "Back";
+        backText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        backText.fontSize = 34;
+        backText.fontStyle = FontStyle.Bold;
+        backText.alignment = TextAnchor.MiddleCenter;
+        backText.color = new Color(0.91f, 0.79f, 0.52f, 1f);
+        backText.raycastTarget = false;
+        StretchToParent(backText.rectTransform);
+        var backOutline = backTextObject.AddComponent<Outline>();
+        backOutline.effectColor = new Color(0.12f, 0.075f, 0.035f, 0.95f);
+        backOutline.effectDistance = new Vector2(1.5f, -1.5f);
+        backObject.AddComponent<Shadow>().effectDistance = new Vector2(8f, -8f);
+        instructionButtons = new[] { backButton };
     }
 
     private void ConfigureMainMenuPanel(GameObject panelObject)
@@ -385,6 +526,25 @@ public class MainMenuController : MonoBehaviour
         if (transitioning || Keyboard.current == null)
             return;
 
+        if (currentPage == MenuPage.Instructions)
+        {
+            float scrollPosition = instructionsScrollRect.verticalNormalizedPosition;
+            if (Keyboard.current.upArrowKey.wasPressedThisFrame)
+                scrollPosition += 0.08f;
+            else if (Keyboard.current.downArrowKey.wasPressedThisFrame)
+                scrollPosition -= 0.08f;
+            else if (Keyboard.current.pageUpKey.wasPressedThisFrame)
+                scrollPosition += 0.65f;
+            else if (Keyboard.current.pageDownKey.wasPressedThisFrame)
+                scrollPosition -= 0.65f;
+            else if (Keyboard.current.homeKey.wasPressedThisFrame)
+                scrollPosition = 1f;
+            else if (Keyboard.current.endKey.wasPressedThisFrame)
+                scrollPosition = 0f;
+
+            instructionsScrollRect.verticalNormalizedPosition = Mathf.Clamp01(scrollPosition);
+        }
+
         bool moved = false;
         if (Keyboard.current.upArrowKey.wasPressedThisFrame)
         {
@@ -495,9 +655,21 @@ public class MainMenuController : MonoBehaviour
         if (resetConfirmation != null)
             return;
 
-        if (currentPage == MenuPage.Main && index == 2)
+        if (currentPage == MenuPage.Main && index == 3)
         {
             ShowResetConfirmation();
+            return;
+        }
+
+        if (currentPage == MenuPage.Main && index == 2)
+        {
+            ShowInstructions();
+            return;
+        }
+
+        if (currentPage == MenuPage.Instructions)
+        {
+            ShowMainMenu();
             return;
         }
 
@@ -508,7 +680,7 @@ public class MainMenuController : MonoBehaviour
             {
                 case 0: BeginTransition(startTransition, VideoAction.StartGame, false); break;
                 case 1: BeginTransition(levelTransition, VideoAction.EnterLevels, false); break;
-                case 3: ExitGameButtonClicked(); break;
+                case 4: ExitGameButtonClicked(); break;
             }
             return;
         }
@@ -712,10 +884,10 @@ public class MainMenuController : MonoBehaviour
             return;
         }
 
-        if (currentPage == MenuPage.Main)
-            PlayMainMenuLoop();
-        else
+        if (currentPage == MenuPage.Levels)
             PlayLoop(levelMenuLoop);
+        else
+            PlayMainMenuLoop();
     }
 
     private void FinishVideoAction()
