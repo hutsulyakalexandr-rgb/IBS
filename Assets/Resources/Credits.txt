@@ -1,0 +1,8 @@
+// One credit per line: Name | contribution or source.
+// Add new asset attributions under the Assets heading.
+# Contributors
+Tyler Winkler | Turn system and initiative timeline; health bars and character info; skill and status-effect systems; combat matchups and targeting previews; attack animations; victory and defeat screens.
+Caden Medlin | Camera movement, zoom, and controls; grid highlight overlay and reachable-tile highlights; level layouts; character name generation; asset gathering and integration.
+Alexandr Hutsulyak | Grid movement and pathfinding; player turns and enemy AI; skill interaction and skill stealing; movement undo and double actions; level progression and main menu; combat rules.
+
+# Assets

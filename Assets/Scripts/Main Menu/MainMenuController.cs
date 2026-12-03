@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Text;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -23,7 +24,7 @@ public class MainMenuController : MonoBehaviour
     [SerializeField] private float pointerRevealDistance = 300f;
     [SerializeField] private float fadeSpeed = 5f;
 
-    private enum MenuPage { Main, Levels, Instructions }
+    private enum MenuPage { Main, Levels, Instructions, Credits }
     private enum VideoAction { None, EnterLevels, ReturnToMain, StartGame }
 
     private VideoPlayer videoPlayer;
@@ -36,8 +37,11 @@ public class MainMenuController : MonoBehaviour
     private RectTransform mainMenuPanel;
     private RectTransform levelMenuPanel;
     private RectTransform instructionsMenuPanel;
+    private RectTransform creditsMenuPanel;
     private ScrollRect instructionsScrollRect;
+    private ScrollRect creditsScrollRect;
     private Button[] instructionButtons = Array.Empty<Button>();
+    private Button[] creditsButtons = Array.Empty<Button>();
     private Button[] currentButtons = Array.Empty<Button>();
     private MenuPage currentPage;
     private VideoAction videoAction;
@@ -186,6 +190,17 @@ public class MainMenuController : MonoBehaviour
         instructionsMenuPanel.sizeDelta = new Vector2(1420f, 960f);
         BuildInstructionsPage();
         instructionsMenuPanel.gameObject.SetActive(false);
+
+        var creditsPanelObject = new GameObject("Credits", typeof(RectTransform), typeof(Image), typeof(Outline), typeof(Shadow), typeof(VerticalLayoutGroup), typeof(ContentSizeFitter));
+        creditsPanelObject.transform.SetParent(menuObject.transform, false);
+        creditsMenuPanel = creditsPanelObject.GetComponent<RectTransform>();
+        SetCentered(creditsMenuPanel);
+        ConfigureMainMenuPanel(creditsPanelObject);
+        creditsPanelObject.GetComponent<VerticalLayoutGroup>().enabled = false;
+        creditsPanelObject.GetComponent<ContentSizeFitter>().enabled = false;
+        creditsMenuPanel.sizeDelta = new Vector2(1420f, 960f);
+        BuildCreditsPage();
+        creditsMenuPanel.gameObject.SetActive(false);
     }
 
     private void ShowMainMenu()
@@ -193,9 +208,10 @@ public class MainMenuController : MonoBehaviour
         currentPage = MenuPage.Main;
         levelMenuPanel.gameObject.SetActive(false);
         instructionsMenuPanel.gameObject.SetActive(false);
+        creditsMenuPanel.gameObject.SetActive(false);
         mainMenuPanel.gameObject.SetActive(true);
         menuPanel = mainMenuPanel;
-        ReplaceButtons(new[] { "Start", "Levels", "Instructions", "Reset Progress", "Exit" }, new[] { true, true, true, true, true });
+        ReplaceButtons(new[] { "Start", "Levels", "Instructions", "Credits", "Reset Progress", "Exit" }, new[] { true, true, true, true, true, true });
         SetMenuVisible(true);
     }
 
@@ -205,6 +221,7 @@ public class MainMenuController : MonoBehaviour
         mainMenuPanel.gameObject.SetActive(false);
         levelMenuPanel.gameObject.SetActive(true);
         instructionsMenuPanel.gameObject.SetActive(false);
+        creditsMenuPanel.gameObject.SetActive(false);
         menuPanel = levelMenuPanel;
         ReplaceButtons(
             new[] { "Level 1", "Level 2", "Level 3", "Level 4", "Level 5", "Return" },
@@ -217,11 +234,30 @@ public class MainMenuController : MonoBehaviour
         SetMenuVisible(true);
     }
 
+    private void ShowCredits()
+    {
+        currentPage = MenuPage.Credits;
+        mainMenuPanel.gameObject.SetActive(false);
+        levelMenuPanel.gameObject.SetActive(false);
+        instructionsMenuPanel.gameObject.SetActive(false);
+        creditsMenuPanel.gameObject.SetActive(true);
+        menuPanel = creditsMenuPanel;
+        currentButtons = creditsButtons;
+        keyboardSelection = 0;
+        keyboardNavigationActive = false;
+        hoveredButton = -1;
+        creditsScrollRect.verticalNormalizedPosition = 1f;
+        ConfigureNavigation();
+        SelectKeyboardButton();
+        SetMenuVisible(true);
+    }
+
     private void ShowInstructions()
     {
         currentPage = MenuPage.Instructions;
         mainMenuPanel.gameObject.SetActive(false);
         levelMenuPanel.gameObject.SetActive(false);
+        creditsMenuPanel.gameObject.SetActive(false);
         instructionsMenuPanel.gameObject.SetActive(true);
         menuPanel = instructionsMenuPanel;
         currentButtons = instructionButtons;
@@ -408,6 +444,162 @@ public class MainMenuController : MonoBehaviour
         instructionButtons = new[] { backButton };
     }
 
+    private void BuildCreditsPage()
+    {
+        AddCreditsHeading("CREDITS");
+
+        var viewportObject = new GameObject("Credits Viewport", typeof(RectTransform), typeof(Image), typeof(RectMask2D), typeof(ScrollRect));
+        viewportObject.transform.SetParent(creditsMenuPanel, false);
+        var viewport = viewportObject.GetComponent<RectTransform>();
+        viewport.anchorMin = new Vector2(0.06f, 0.14f);
+        viewport.anchorMax = new Vector2(0.94f, 0.86f);
+        viewport.offsetMin = Vector2.zero;
+        viewport.offsetMax = Vector2.zero;
+        viewportObject.GetComponent<Image>().color = new Color(0.035f, 0.024f, 0.016f, 0.72f);
+        creditsScrollRect = viewportObject.GetComponent<ScrollRect>();
+        creditsScrollRect.viewport = viewport;
+        creditsScrollRect.horizontal = false;
+        creditsScrollRect.vertical = true;
+        creditsScrollRect.movementType = ScrollRect.MovementType.Clamped;
+        creditsScrollRect.scrollSensitivity = 48f;
+
+        var contentObject = new GameObject("Credits Content", typeof(RectTransform), typeof(VerticalLayoutGroup), typeof(ContentSizeFitter));
+        contentObject.transform.SetParent(viewport, false);
+        var contentRect = contentObject.GetComponent<RectTransform>();
+        contentRect.anchorMin = new Vector2(0f, 1f);
+        contentRect.anchorMax = new Vector2(1f, 1f);
+        contentRect.pivot = new Vector2(0.5f, 1f);
+        contentRect.anchoredPosition = Vector2.zero;
+        contentRect.sizeDelta = Vector2.zero;
+        var contentLayout = contentObject.GetComponent<VerticalLayoutGroup>();
+        contentLayout.padding = new RectOffset(34, 34, 28, 34);
+        contentLayout.childAlignment = TextAnchor.UpperLeft;
+        contentLayout.childControlWidth = true;
+        contentLayout.childControlHeight = true;
+        contentLayout.childForceExpandWidth = true;
+        contentLayout.childForceExpandHeight = false;
+        var contentFitter = contentObject.GetComponent<ContentSizeFitter>();
+        contentFitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
+        contentFitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+        var bodyObject = new GameObject("Credits Text", typeof(RectTransform), typeof(Text), typeof(LayoutElement));
+        bodyObject.transform.SetParent(contentObject.transform, false);
+        var body = bodyObject.GetComponent<Text>();
+        body.text = FormatCreditsDocument(LoadCreditsDocument());
+        body.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        body.fontSize = 30;
+        body.lineSpacing = 1.12f;
+        body.alignment = TextAnchor.UpperLeft;
+        body.color = new Color(0.93f, 0.87f, 0.72f, 1f);
+        body.horizontalOverflow = HorizontalWrapMode.Wrap;
+        body.verticalOverflow = VerticalWrapMode.Truncate;
+        body.raycastTarget = false;
+        creditsScrollRect.content = contentRect;
+
+        var backButton = CreateCreditsBackButton();
+        creditsButtons = new[] { backButton };
+    }
+
+    private void AddCreditsHeading(string title)
+    {
+        var headingObject = new GameObject("Credits Heading", typeof(RectTransform), typeof(Text));
+        headingObject.transform.SetParent(creditsMenuPanel, false);
+        var headingRect = headingObject.GetComponent<RectTransform>();
+        headingRect.anchorMin = new Vector2(0.05f, 0.88f);
+        headingRect.anchorMax = new Vector2(0.95f, 0.98f);
+        headingRect.offsetMin = Vector2.zero;
+        headingRect.offsetMax = Vector2.zero;
+        var heading = headingObject.GetComponent<Text>();
+        heading.text = title;
+        heading.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        heading.fontSize = 42;
+        heading.fontStyle = FontStyle.Bold;
+        heading.alignment = TextAnchor.MiddleCenter;
+        heading.color = new Color(0.86f, 0.68f, 0.37f, 1f);
+        heading.raycastTarget = false;
+        var outline = headingObject.AddComponent<Outline>();
+        outline.effectColor = new Color(0.09f, 0.055f, 0.03f, 1f);
+        outline.effectDistance = new Vector2(1f, -1f);
+    }
+
+    private string LoadCreditsDocument()
+    {
+        TextAsset credits = Resources.Load<TextAsset>("Credits");
+        if (credits == null)
+        {
+            Debug.LogWarning("Credits.txt was not found at Assets/Resources/Credits.txt.");
+            return "# Contributors\n# Assets";
+        }
+
+        return credits.text;
+    }
+
+    private static string FormatCreditsDocument(string document)
+    {
+        var formatted = new StringBuilder();
+        foreach (string rawLine in document.Replace("\r", string.Empty).Split('\n'))
+        {
+            string line = rawLine.Trim();
+            if (line.Length == 0 || line.StartsWith("//", StringComparison.Ordinal))
+                continue;
+
+            if (line.StartsWith("#", StringComparison.Ordinal))
+            {
+                string section = line.TrimStart('#', ' ').ToUpperInvariant();
+                formatted.Append("<b><size=38>").Append(section).Append("</size></b>\n\n");
+                continue;
+            }
+
+            int separator = line.IndexOf('|');
+            if (separator >= 0)
+            {
+                string name = line.Substring(0, separator).Trim();
+                string contribution = line.Substring(separator + 1).Trim();
+                formatted.Append("<b><size=34>").Append(name).Append("</size></b>\n")
+                    .Append(contribution).Append("\n\n");
+            }
+            else
+            {
+                formatted.Append(line).Append("\n\n");
+            }
+        }
+
+        return formatted.ToString();
+    }
+
+    private Button CreateCreditsBackButton()
+    {
+        var buttonObject = new GameObject("Back", typeof(RectTransform), typeof(Image), typeof(Button));
+        buttonObject.transform.SetParent(creditsMenuPanel, false);
+        var rect = buttonObject.GetComponent<RectTransform>();
+        rect.anchorMin = new Vector2(0.39f, 0.025f);
+        rect.anchorMax = new Vector2(0.61f, 0.115f);
+        rect.offsetMin = Vector2.zero;
+        rect.offsetMax = Vector2.zero;
+        var image = buttonObject.GetComponent<Image>();
+        image.color = Color.clear;
+        var button = buttonObject.GetComponent<Button>();
+        button.targetGraphic = image;
+        button.transition = Selectable.Transition.None;
+        button.onClick.AddListener(() => SelectOption(0));
+        var labelObject = new GameObject("Label", typeof(RectTransform), typeof(Text));
+        labelObject.transform.SetParent(buttonObject.transform, false);
+        var label = labelObject.GetComponent<Text>();
+        label.text = "Back";
+        label.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        label.fontSize = 34;
+        label.fontStyle = FontStyle.Bold;
+        label.alignment = TextAnchor.MiddleCenter;
+        label.color = new Color(0.91f, 0.79f, 0.52f, 1f);
+        label.raycastTarget = false;
+        StretchToParent(label.rectTransform);
+        var outline = labelObject.AddComponent<Outline>();
+        outline.effectColor = new Color(0.12f, 0.075f, 0.035f, 0.95f);
+        outline.effectDistance = new Vector2(1.5f, -1.5f);
+        buttonObject.AddComponent<Shadow>().effectDistance = new Vector2(8f, -8f);
+        return button;
+    }
+
     private void ConfigureMainMenuPanel(GameObject panelObject)
     {
         var image = panelObject.GetComponent<Image>();
@@ -526,9 +718,10 @@ public class MainMenuController : MonoBehaviour
         if (transitioning || Keyboard.current == null)
             return;
 
-        if (currentPage == MenuPage.Instructions)
+        if (currentPage == MenuPage.Instructions || currentPage == MenuPage.Credits)
         {
-            float scrollPosition = instructionsScrollRect.verticalNormalizedPosition;
+            ScrollRect activeScrollRect = currentPage == MenuPage.Instructions ? instructionsScrollRect : creditsScrollRect;
+            float scrollPosition = activeScrollRect.verticalNormalizedPosition;
             if (Keyboard.current.upArrowKey.wasPressedThisFrame)
                 scrollPosition += 0.08f;
             else if (Keyboard.current.downArrowKey.wasPressedThisFrame)
@@ -542,7 +735,7 @@ public class MainMenuController : MonoBehaviour
             else if (Keyboard.current.endKey.wasPressedThisFrame)
                 scrollPosition = 0f;
 
-            instructionsScrollRect.verticalNormalizedPosition = Mathf.Clamp01(scrollPosition);
+            activeScrollRect.verticalNormalizedPosition = Mathf.Clamp01(scrollPosition);
         }
 
         bool moved = false;
@@ -655,9 +848,15 @@ public class MainMenuController : MonoBehaviour
         if (resetConfirmation != null)
             return;
 
-        if (currentPage == MenuPage.Main && index == 3)
+        if (currentPage == MenuPage.Main && index == 4)
         {
             ShowResetConfirmation();
+            return;
+        }
+
+        if (currentPage == MenuPage.Main && index == 3)
+        {
+            ShowCredits();
             return;
         }
 
@@ -667,7 +866,7 @@ public class MainMenuController : MonoBehaviour
             return;
         }
 
-        if (currentPage == MenuPage.Instructions)
+        if (currentPage == MenuPage.Instructions || currentPage == MenuPage.Credits)
         {
             ShowMainMenu();
             return;
@@ -680,7 +879,7 @@ public class MainMenuController : MonoBehaviour
             {
                 case 0: BeginTransition(startTransition, VideoAction.StartGame, false); break;
                 case 1: BeginTransition(levelTransition, VideoAction.EnterLevels, false); break;
-                case 4: ExitGameButtonClicked(); break;
+                case 5: ExitGameButtonClicked(); break;
             }
             return;
         }
