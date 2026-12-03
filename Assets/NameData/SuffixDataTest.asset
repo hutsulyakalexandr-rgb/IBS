@@ -14,6 +14,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SuffixData
   suffixFactorId: 10
   suffixes:
-  - Mage
-  - Warrior
-  - Healer
+  - fang
+  - maw
+  - scale
+  - spore
+  - stalker
+  - thorn
+  - whisker
+  - wing
