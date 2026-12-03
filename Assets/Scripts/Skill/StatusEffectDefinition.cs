@@ -29,6 +29,7 @@ public class StatusEffectDefinition : ScriptableObject
 
     [Header("Incoming damage (owner being hit)")]
     public float DamageTakenMultiplier = 1.0f; // 0.5 = takes half damage, 1.25 = takes 25% more
+    public bool CounterOnCritical = false; // While active, a critical counter roll triggers a basic attack
 
     [Header("Movement")]
     public int BonusMovementPoints = 0; // Granted immediately and at the start of each of the owner's turns while active

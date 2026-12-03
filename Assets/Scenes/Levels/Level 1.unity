@@ -937,7 +937,7 @@ MonoBehaviour:
   portrait: {fileID: 0}
   baseSkills:
   - {fileID: 11400000, guid: 34ae5acd9091e3841807e3aa400fbf03, type: 2}
-  - {fileID: 0}
+  - {fileID: 11400000, guid: b4b0c2c48e62438fa2e8c9ba13d55f01, type: 2}
   secondarySkillPool: {fileID: 0}
   stolenSkill: {fileID: 0}
   stealableSkill: {fileID: 0}

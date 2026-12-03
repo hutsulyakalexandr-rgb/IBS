@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a56e351897e60c248ba5e92c60387a97, type: 3}
+  m_Name: Field Dressing
+  m_EditorClassIdentifier: Assembly-CSharp::SkillDefinition
+  Name: Field Dressing
+  Description: 'Restore <color="green">{MIN}-{MAX}</color> HP to yourself or an adjacent ally. Range: <color=#0088AA>1 tile</color>'
+  Image: {fileID: 21300000, guid: 511b7df189d509e4bbb3271bf1df0df5, type: 3}
+  Targeting: 4
+  EffectPrefab: {fileID: 0}
+  AppliedStatus: {fileID: 0}
+  MagnitudeMin: 4
+  MagnitudeMax: 6
+  CriticalChance: 0
+  CriticalMult: 1.5
+  CastTime: 0
+  LifeTime: 1
+  RepeatCount: 1
+  Range: 1
+  AreaShape: 0
+  AreaSize: 1

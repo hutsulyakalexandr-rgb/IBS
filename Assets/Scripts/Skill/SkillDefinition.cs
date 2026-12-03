@@ -47,6 +47,9 @@ public class SkillDefinition : ScriptableObject
 
     public int LifeTime = 1; // In turns 0 for instantaneous skills, >= 1 for persistent/DoT
 
+    [Min(1)]
+    public int RepeatCount = 1; // Number of strikes to perform before the action ends
+
     public int Range = 1; // 1 for most melee attacks, > 1 for ranged attacks
 
     [Header("Area")]
