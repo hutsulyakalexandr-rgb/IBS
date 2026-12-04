@@ -18,6 +18,9 @@ public class CameraController : MonoBehaviour
         cam = GetComponent<Camera>();
         if (gridManager == null)
             gridManager = FindObjectOfType<GridManager>();
+
+        if (GetComponent<CursorObstacleXRay>() == null)
+            gameObject.AddComponent<CursorObstacleXRay>();
     }
     void Update()
     {
