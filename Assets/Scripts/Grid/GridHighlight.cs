@@ -139,9 +139,6 @@ public class GridHighlight : MonoBehaviour
                 SelectTile();
         }
 
-        if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
-            DeselectSkill();
-
         if (Keyboard.current != null)
         {
             if (Keyboard.current.digit1Key.wasPressedThisFrame)

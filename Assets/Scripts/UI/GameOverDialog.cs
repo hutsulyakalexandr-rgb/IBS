@@ -19,9 +19,25 @@ public class GameOverDialog : MonoBehaviour
     [SerializeField] private Color victoryTitleColor = new Color(0.91f, 0.79f, 0.52f, 1f);
     [SerializeField] private Color defeatTitleColor = new Color(0.85f, 0.32f, 0.25f, 1f);
 
+    private float defaultTitleFontSize;
+
+    private void Awake()
+    {
+        if (titleText != null)
+            defaultTitleFontSize = titleText.fontSize;
+
+        Canvas dialogCanvas = GetComponent<Canvas>();
+        if (dialogCanvas != null)
+        {
+            dialogCanvas.overrideSorting = true;
+            dialogCanvas.sortingOrder = 1000;
+        }
+    }
+
     /// <summary>Fills in the dialog and makes it visible.</summary>
     public void Show(bool victory, string title, string message,
-        string primaryText, Action onPrimary, string secondaryText = null, Action onSecondary = null)
+        string primaryText, Action onPrimary, string secondaryText = null, Action onSecondary = null,
+        bool compactTitle = false)
     {
         EnsureUIEventSystem();
         gameObject.SetActive(true);
@@ -30,6 +46,7 @@ public class GameOverDialog : MonoBehaviour
         {
             titleText.text = title;
             titleText.color = victory ? victoryTitleColor : defeatTitleColor;
+            titleText.fontSize = compactTitle ? defaultTitleFontSize * 0.9f : defaultTitleFontSize;
         }
         if (messageText != null)
             messageText.text = message;
