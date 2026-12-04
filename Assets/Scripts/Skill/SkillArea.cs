@@ -7,7 +7,8 @@ public enum AreaShape
     Square, // Square around the target cell. Size 1 is 3x3, 2 is 5x5, etc
     Ring,   // Square around the target cell without the center
     Line,   // Straight line out from the caster towards the target cell. Size is the length
-    Sweep   // 90 degree cone out from the caster towards the target cell. Size 1 is the 3 cells in front
+    Sweep,  // 90 degree cone out from the caster towards the target cell. Size 1 is the 3 cells in front
+    QueenLines // One cardinal or diagonal ray from the caster to the edge of the grid
 }
 
 // Works out which cells a skill hits.
@@ -62,6 +63,25 @@ public static class SkillArea
                         if (Vector2.Angle(direction, new Vector2(dx, dy)) <= 45.01f)
                             cells.Add(casterCell + new Vector2Int(dx, dy));
                     }
+                }
+                break;
+            }
+
+            case AreaShape.QueenLines:
+            {
+                int dx = Mathf.Abs(targetCell.x - casterCell.x);
+                int dy = Mathf.Abs(targetCell.y - casterCell.y);
+                if (dx != 0 && dy != 0 && dx != dy)
+                    break;
+
+                Vector2Int direction = GetDirection(casterCell, targetCell);
+                if (direction == Vector2Int.zero)
+                    break;
+                Vector2Int cell = casterCell + direction;
+                while (gridManager.IsValidGridPosition(cell.x, cell.y))
+                {
+                    cells.Add(cell);
+                    cell += direction;
                 }
                 break;
             }

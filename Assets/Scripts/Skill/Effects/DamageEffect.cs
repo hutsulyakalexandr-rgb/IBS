@@ -50,7 +50,7 @@ public class DamageEffect : SkillEffect
 
         foreach (Character target in context.GetAffectedCharacters())
         {
-            if (target == null || target.IsDefeated || !caster.IsEnemy(target))
+            if (target == null || target.IsDefeated || (!skill.FriendlyFire && !caster.IsEnemy(target)))
                 continue;
 
             hitAnything = true;

@@ -52,6 +52,9 @@ public class SkillDefinition : ScriptableObject
 
     public int Range = 1; // 1 for most melee attacks, > 1 for ranged attacks
 
+    public bool UnlimitedRange = false;
+    public bool FriendlyFire = false;
+
     [Header("Area")]
     public AreaShape AreaShape = AreaShape.Single;
 
@@ -106,8 +109,9 @@ public class SkillDefinition : ScriptableObject
         // Diagonal movement counts as one tile. Ranged enemy skills need room to aim,
         // so they cannot target an enemy in an adjacent tile.
         int distance = Mathf.Max(dx, dy);
-        int minimumRange = Targeting == SkillTargeting.Enemy && Range > 1 ? 2 : 1;
-        return distance >= minimumRange && distance <= Range;
+        int minimumRange = (Targeting == SkillTargeting.Enemy && Range > 1) || AreaShape == global::AreaShape.QueenLines ? 2 : 1;
+        bool isQueenLine = AreaShape != global::AreaShape.QueenLines || dx == 0 || dy == 0 || dx == dy;
+        return isQueenLine && distance >= minimumRange && (UnlimitedRange || distance <= Range);
     }
 
     public List<Vector2Int> GetAffectedCells(Vector2Int casterCell, Vector2Int targetCell, GridManager gridManager)

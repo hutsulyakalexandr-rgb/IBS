@@ -1,16 +1,27 @@
 ﻿
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
+
+public enum NpcTactic
+{
+    Melee,
+    Archer,
+    Hexer,
+    Wizard
+}
 
 public class NpcController : MonoBehaviour, ITurnActor
 {
-    private Character self;
-    private TurnManager turnManager;
-    private GridPlayer gridPlayer;
+    [SerializeField] private NpcTactic tactic = NpcTactic.Melee;
 
-    // NPCs currently always use their first base skill
-    private SkillDefinition AttackSkill =>
+    protected Character self;
+    protected TurnManager turnManager;
+    protected GridPlayer gridPlayer;
+
+    // Direct attacks use the first skill; tactical behaviors may use other slots too.
+    protected SkillDefinition AttackSkill =>
         self != null && self.baseSkills != null && self.baseSkills.Length > 0 ? self.baseSkills[0] : null;
 
     private void Awake()
@@ -72,6 +83,24 @@ public class NpcController : MonoBehaviour, ITurnActor
         {
             Debug.LogWarning("[NpcController]: Player has no GridPlayer.");
             EndMyTurn();
+            yield break;
+        }
+
+        if (tactic == NpcTactic.Archer)
+        {
+            yield return ThinkAsArcher(startTime, target);
+            yield break;
+        }
+
+        if (tactic == NpcTactic.Hexer)
+        {
+            yield return ThinkAsHexer(startTime, target);
+            yield break;
+        }
+
+        if (tactic == NpcTactic.Wizard)
+        {
+            yield return ThinkAsWizard(startTime);
             yield break;
         }
 
@@ -199,6 +228,326 @@ public class NpcController : MonoBehaviour, ITurnActor
         EndMyTurn();
     }
 
+    private IEnumerator ThinkAsArcher(float startTime, Character target)
+    {
+        if (AttackSkill == null)
+        {
+            Debug.LogWarning($"[NpcController]: {self.Name} has no ranged attack assigned.");
+            EndMyTurn();
+            yield break;
+        }
+
+        if (FindBestRangedPosition(target, AttackSkill, true, out List<Vector2Int> path, out Vector2Int destination))
+        {
+            yield return MoveAlongPath(path, destination);
+        }
+
+        GridPlayer targetGrid = target.GetComponent<GridPlayer>();
+        if (targetGrid != null && AttackSkill.IsInRange(gridPlayer, targetGrid.GridPosition))
+            yield return AttackTarget(target);
+
+        yield return FinishTacticalTurn(startTime);
+    }
+
+    private IEnumerator ThinkAsHexer(float startTime, Character nearestPlayer)
+    {
+        SkillDefinition hexSkill = self.baseSkills != null && self.baseSkills.Length > 1
+            ? self.baseSkills[1]
+            : null;
+        Character target = hexSkill != null ? FindHighestThreatPlayer(hexSkill.AppliedStatus) : nearestPlayer;
+        if (target == null)
+        {
+            EndMyTurn();
+            yield break;
+        }
+
+        GridPlayer targetGrid = target.GetComponent<GridPlayer>();
+        bool targetAlreadyHexed = hexSkill != null && HasStatus(target, hexSkill.AppliedStatus);
+
+        if (hexSkill != null && !targetAlreadyHexed)
+        {
+            if (!hexSkill.IsInRange(gridPlayer, targetGrid.GridPosition) &&
+                FindBestRangedPosition(target, hexSkill, false, out List<Vector2Int> path, out Vector2Int destination))
+            {
+                yield return MoveAlongPath(path, destination);
+            }
+
+            if (hexSkill.IsInRange(gridPlayer, targetGrid.GridPosition))
+            {
+                yield return AttackTarget(target, hexSkill);
+                yield return FinishTacticalTurn(startTime);
+                yield break;
+            }
+        }
+
+        // If every player is already weakened, punish one who comes within melee reach.
+        if (AttackSkill != null && AttackSkill.IsInRange(gridPlayer, targetGrid.GridPosition))
+            yield return AttackTarget(target);
+
+        yield return FinishTacticalTurn(startTime);
+    }
+
+    private IEnumerator ThinkAsWizard(float startTime)
+    {
+        if (AttackSkill == null)
+        {
+            Debug.LogWarning($"[NpcController]: {self.Name} has no wizard attack assigned.");
+            EndMyTurn();
+            yield break;
+        }
+
+        if (FindBestWizardPosition(AttackSkill, out List<Vector2Int> path, out Vector2Int destination, out Vector2Int aimCell))
+            yield return MoveAlongPath(path, destination);
+
+        Character targetAtAim = gridPlayer.gridManager.GetCharacterAt(aimCell.x, aimCell.y);
+        if (AttackSkill.IsInRange(gridPlayer, aimCell) &&
+            AttackSkill.CanUseOn(self, aimCell, targetAtAim, gridPlayer.gridManager))
+        {
+            yield return AttackAtCell(AttackSkill, aimCell, targetAtAim);
+        }
+
+        yield return FinishTacticalTurn(startTime);
+    }
+
+    private bool FindBestWizardPosition(SkillDefinition skill, out List<Vector2Int> bestPath,
+        out Vector2Int bestDestination, out Vector2Int bestAimCell)
+    {
+        bestPath = null;
+        bestDestination = gridPlayer.GridPosition;
+        bestAimCell = gridPlayer.GridPosition;
+        if (gridPlayer.gridManager == null)
+            return false;
+
+        Vector2Int start = gridPlayer.GridPosition;
+        Pathfinder pathfinder = new Pathfinder(gridPlayer.gridManager);
+        int bestFriendlyHits = int.MaxValue;
+        int bestPlayerHits = -1;
+        int bestPathLength = int.MaxValue;
+
+        for (int x = 0; x < gridPlayer.gridManager.width; x++)
+        {
+            for (int y = 0; y < gridPlayer.gridManager.height; y++)
+            {
+                Vector2Int candidate = new Vector2Int(x, y);
+                if (!gridPlayer.gridManager.IsWalkable(x, y) ||
+                    gridPlayer.gridManager.IsOccupied(x, y, self))
+                    continue;
+
+                List<Vector2Int> candidatePath = candidate == start
+                    ? new List<Vector2Int>()
+                    : pathfinder.FindPath(start, candidate, self);
+                if (candidate != start && candidatePath.Count == 0)
+                    continue;
+                if (candidatePath.Count > gridPlayer.MovementPoints)
+                    continue;
+
+                if (!FindBestQueenAim(skill, candidate, out Vector2Int candidateAim,
+                        out int playerHits, out int friendlyHits))
+                    continue;
+
+                bool isBetter = friendlyHits < bestFriendlyHits ||
+                    (friendlyHits == bestFriendlyHits && playerHits > bestPlayerHits) ||
+                    (friendlyHits == bestFriendlyHits && playerHits == bestPlayerHits && candidatePath.Count < bestPathLength);
+                if (!isBetter)
+                    continue;
+
+                bestFriendlyHits = friendlyHits;
+                bestPlayerHits = playerHits;
+                bestPathLength = candidatePath.Count;
+                bestPath = candidatePath;
+                bestDestination = candidate;
+                bestAimCell = candidateAim;
+            }
+        }
+
+        return bestPath != null;
+    }
+
+    private bool FindBestQueenAim(SkillDefinition skill, Vector2Int origin, out Vector2Int aimCell,
+        out int playerHits, out int friendlyHits)
+    {
+        aimCell = origin;
+        playerHits = 0;
+        friendlyHits = 0;
+        HashSet<Vector2Int> checkedDirections = new HashSet<Vector2Int>();
+        Character[] players = FindObjectsByType<Character>()
+            .Where(character => character.Team == Team.Player && !character.IsDefeated)
+            .OrderBy(character => character.GetComponent<GridPlayer>() != null
+                ? SkillArea.ChebyshevDistance(origin, character.GetComponent<GridPlayer>().GridPosition)
+                : int.MaxValue)
+            .ToArray();
+
+        foreach (Character player in players)
+        {
+            GridPlayer playerGrid = player.GetComponent<GridPlayer>();
+            if (playerGrid == null)
+                continue;
+
+            Vector2Int target = playerGrid.GridPosition;
+            int dx = Mathf.Abs(target.x - origin.x);
+            int dy = Mathf.Abs(target.y - origin.y);
+            int distance = Mathf.Max(dx, dy);
+            bool aligned = dx == 0 || dy == 0 || dx == dy;
+            if (!aligned || distance < 2)
+                continue;
+
+            Vector2Int direction = new Vector2Int(
+                target.x == origin.x ? 0 : (target.x > origin.x ? 1 : -1),
+                target.y == origin.y ? 0 : (target.y > origin.y ? 1 : -1));
+            if (!checkedDirections.Add(direction))
+                continue;
+
+            int currentPlayerHits = 0;
+            int currentFriendlyHits = 0;
+            foreach (Vector2Int cell in skill.GetAffectedCells(origin, target, gridPlayer.gridManager))
+            {
+                Character occupant = gridPlayer.gridManager.GetCharacterAt(cell.x, cell.y);
+                if (occupant == null || occupant.IsDefeated)
+                    continue;
+
+                if (occupant.Team == Team.Player)
+                    currentPlayerHits++;
+                else if (occupant.Team == self.Team)
+                    currentFriendlyHits++;
+            }
+
+            if (currentFriendlyHits < friendlyHits ||
+                (currentFriendlyHits == friendlyHits && currentPlayerHits <= playerHits))
+                continue;
+
+            aimCell = target;
+            playerHits = currentPlayerHits;
+            friendlyHits = currentFriendlyHits;
+        }
+
+        return playerHits > 0;
+    }
+
+    private bool FindBestRangedPosition(Character target, SkillDefinition skill, bool preferCover,
+        out List<Vector2Int> bestPath, out Vector2Int bestDestination)
+    {
+        bestPath = null;
+        bestDestination = gridPlayer.GridPosition;
+        GridPlayer targetGrid = target != null ? target.GetComponent<GridPlayer>() : null;
+        if (targetGrid == null || gridPlayer.gridManager == null)
+            return false;
+
+        Vector2Int start = gridPlayer.GridPosition;
+        Pathfinder pathfinder = new Pathfinder(gridPlayer.gridManager);
+        bool bestHasCover = false;
+        int bestDistance = -1;
+        int bestPathLength = int.MaxValue;
+        int minimumRange = skill.Targeting == SkillTargeting.Enemy && skill.Range > 1 ? 2 : 1;
+
+        for (int x = 0; x < gridPlayer.gridManager.width; x++)
+        {
+            for (int y = 0; y < gridPlayer.gridManager.height; y++)
+            {
+                Vector2Int candidate = new Vector2Int(x, y);
+                int distance = Mathf.Max(Mathf.Abs(x - targetGrid.gridX), Mathf.Abs(y - targetGrid.gridY));
+                if (distance < minimumRange || distance > skill.Range ||
+                    !gridPlayer.gridManager.IsWalkable(x, y) ||
+                    gridPlayer.gridManager.IsOccupied(x, y, self))
+                    continue;
+
+                List<Vector2Int> candidatePath = candidate == start
+                    ? new List<Vector2Int>()
+                    : pathfinder.FindPath(start, candidate, self);
+                if (candidate != start && candidatePath.Count == 0)
+                    continue;
+                if (candidatePath.Count > gridPlayer.MovementPoints)
+                    continue;
+
+                bool hasCover = preferCover && IsBehindAlly(candidate, targetGrid.GridPosition, distance);
+                bool isBetter = (preferCover && hasCover != bestHasCover && hasCover) ||
+                    (hasCover == bestHasCover && distance > bestDistance) ||
+                    (hasCover == bestHasCover && distance == bestDistance && candidatePath.Count < bestPathLength);
+                if (!isBetter)
+                    continue;
+
+                bestHasCover = hasCover;
+                bestDistance = distance;
+                bestPathLength = candidatePath.Count;
+                bestPath = candidatePath;
+                bestDestination = candidate;
+            }
+        }
+
+        return bestPath != null;
+    }
+
+    private bool IsBehindAlly(Vector2Int candidate, Vector2Int targetCell, int candidateDistance)
+    {
+        foreach (Character ally in FindObjectsByType<Character>())
+        {
+            if (ally == self || ally.IsDefeated || ally.Team != self.Team)
+                continue;
+
+            GridPlayer allyGrid = ally.GetComponent<GridPlayer>();
+            if (allyGrid == null)
+                continue;
+
+            Vector2Int allyCell = allyGrid.GridPosition;
+            int allyDistance = Mathf.Max(Mathf.Abs(allyCell.x - targetCell.x), Mathf.Abs(allyCell.y - targetCell.y));
+            int fromCandidate = Mathf.Max(Mathf.Abs(allyCell.x - candidate.x), Mathf.Abs(allyCell.y - candidate.y));
+            Vector2Int targetToCandidate = candidate - targetCell;
+            Vector2Int targetToAlly = allyCell - targetCell;
+            int dot = targetToCandidate.x * targetToAlly.x + targetToCandidate.y * targetToAlly.y;
+            int cross = targetToCandidate.x * targetToAlly.y - targetToCandidate.y * targetToAlly.x;
+
+            if (allyDistance < candidateDistance && fromCandidate == 1 && dot > 0 && cross == 0)
+                return true;
+        }
+
+        return false;
+    }
+
+    private Character FindHighestThreatPlayer(StatusEffectDefinition statusToAvoid)
+    {
+        return FindObjectsByType<Character>()
+            .Where(character => character.Team == Team.Player && !character.IsDefeated)
+            .OrderBy(character => HasStatus(character, statusToAvoid) ? 1 : 0)
+            .ThenByDescending(GetPlayerThreat)
+            .ThenBy(character => Vector2Int.Distance(gridPlayer.GridPosition,
+                character.GetComponent<GridPlayer>() != null ? character.GetComponent<GridPlayer>().GridPosition : gridPlayer.GridPosition))
+            .FirstOrDefault();
+    }
+
+    private static float GetPlayerThreat(Character character)
+    {
+        SkillDefinition firstSkill = character.baseSkills != null && character.baseSkills.Length > 0
+            ? character.baseSkills[0]
+            : null;
+        return firstSkill != null ? firstSkill.MagnitudeMax * firstSkill.CriticalMult : 0f;
+    }
+
+    private static bool HasStatus(Character character, StatusEffectDefinition status)
+    {
+        return character != null && status != null && character.Statuses.Active.Any(active => active.Definition == status);
+    }
+
+    private IEnumerator MoveAlongPath(List<Vector2Int> path, Vector2Int destination)
+    {
+        if (path == null || path.Count == 0 || destination == gridPlayer.GridPosition)
+            yield break;
+
+        int steps = Mathf.Min(path.Count, gridPlayer.MovementPoints);
+        if (steps <= 0)
+            yield break;
+
+        gridPlayer.MoveToGridPosition(path[steps - 1]);
+        while (gridPlayer.IsMoving())
+            yield return null;
+    }
+
+    private IEnumerator FinishTacticalTurn(float startTime)
+    {
+        float remainingWait = 1.5f - (Time.time - startTime);
+        if (remainingWait > 0f)
+            yield return new WaitForSeconds(remainingWait);
+        EndMyTurn();
+    }
+
     private Character FindNearestPlayer()
     {
         Character nearest = null;
@@ -235,16 +584,16 @@ public class NpcController : MonoBehaviour, ITurnActor
         return nearest;
     }
 
-    private void EndMyTurn()
+    protected void EndMyTurn()
     {
         if (turnManager != null && self != null)
             turnManager.EndTurn(self, false);
     }
 
     // Uses the attack skill on the target if possible and waits for it to finish
-    private IEnumerator AttackTarget(Character target)
+    protected IEnumerator AttackTarget(Character target, SkillDefinition skillOverride = null)
     {
-        SkillDefinition skill = AttackSkill;
+        SkillDefinition skill = skillOverride != null ? skillOverride : AttackSkill;
 
         if (skill == null)
         {
@@ -253,6 +602,14 @@ public class NpcController : MonoBehaviour, ITurnActor
         }
         // Area skills are centered on the target's cell
         Vector2Int targetCell = target.GetComponent<GridPlayer>().GridPosition;
+
+        yield return AttackAtCell(skill, targetCell, target);
+    }
+
+    private IEnumerator AttackAtCell(SkillDefinition skill, Vector2Int targetCell, Character target)
+    {
+        if (skill == null)
+            yield break;
 
         if (!skill.CanUseOn(self, targetCell, target, gridPlayer.gridManager))
             yield break;
