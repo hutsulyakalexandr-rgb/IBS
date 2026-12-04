@@ -13,18 +13,21 @@ MonoBehaviour:
   m_Name: Triple Shot
   m_EditorClassIdentifier: Assembly-CSharp::SkillDefinition
   Name: Triple Shot
-  Description: 'Fire three arrows at one enemy from range, each dealing <color="red">{MIN}-{MAX}</color> damage. Range: <color=#0088AA>3 tiles</color>'
+  Description: 'Fire three arrows at one enemy from range, each dealing <color="red">{MIN}-{MAX}</color>
+    damage. Range: <color=#0088AA>3 tiles</color>'
   Image: {fileID: 21300000, guid: 4184495d79c523148bd19006e6e88b2d, type: 3}
   Targeting: 0
   EffectPrefab: {fileID: 0}
   AppliedStatus: {fileID: 0}
   MagnitudeMin: 1
-  MagnitudeMax: 2
+  MagnitudeMax: 3
   CriticalChance: 0.1
   CriticalMult: 1.5
   CastTime: 0
   LifeTime: 1
   RepeatCount: 3
   Range: 3
+  UnlimitedRange: 0
+  FriendlyFire: 0
   AreaShape: 0
   AreaSize: 1
