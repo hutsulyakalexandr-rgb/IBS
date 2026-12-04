@@ -16,6 +16,11 @@ public class CameraController : MonoBehaviour
     void Start()
     {
         cam = GetComponent<Camera>();
+        if (gridManager == null)
+            gridManager = FindObjectOfType<GridManager>();
+
+        if (GetComponent<CursorObstacleXRay>() == null)
+            gameObject.AddComponent<CursorObstacleXRay>();
     }
     void Update()
     {
@@ -78,10 +83,15 @@ public class CameraController : MonoBehaviour
             }
         }
     }
-    void RotateCamera(float angle)
+    private void RotateCamera(float angle)
     {
         if (gridManager == null)
+            gridManager = FindObjectOfType<GridManager>();
+        if (gridManager == null)
+        {
+            Debug.LogWarning("Camera rotation requires an active GridManager.", this);
             return;
+        }
 
         // Find the center of the grid
         Vector3 center = gridManager.transform.position + new Vector3(gridManager.width * gridManager.cellsize / 2f, 0f, gridManager.height * gridManager.cellsize / 2f);
@@ -92,13 +102,11 @@ public class CameraController : MonoBehaviour
 
     public void RotateRight()
     {
-        Debug.Log("Right");
-        RotateCamera(90f);
+        RotateCamera(rotationAngle);
     }
 
     public void RotateLeft()
     {
-        Debug.Log("Left");
-        RotateCamera(-90f);
+        RotateCamera(-rotationAngle);
     }
 }

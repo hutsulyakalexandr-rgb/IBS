@@ -81,15 +81,67 @@ public class Character : MonoBehaviour
     [SerializeField]
     private int maxHP = 10;
 
+    [SerializeField]
+    private bool isBoss;
+
     private void Awake()
     {
         Controller = GetComponent<ITurnActor>();
         animationController = GetComponentInChildren<Animator>();
         Statuses = new StatusEffects(this);
 
+        AssignCharacterName();
+
         AssignRandomSecondarySkill();
         if (Team == Team.Player)
             LevelProgression.RestoreStolenSkill(this);
+    }
+
+    private void AssignCharacterName()
+    {
+        if (Team == Team.Player)
+        {
+            Name = GetPlayerName(ProgressionId, Name);
+            return;
+        }
+
+        if (Team == Team.Npc)
+        {
+            if (isBoss)
+            {
+                if (string.IsNullOrWhiteSpace(Name))
+                    Name = "Boss";
+                return;
+            }
+
+            NameGenerator generator = NameGenerator.Instance;
+            Name = generator != null ? generator.GenerateEnemyName() : GenerateFallbackEnemyName();
+        }
+    }
+
+    private static string GetPlayerName(string id, string currentName)
+    {
+        switch (id)
+        {
+            case "player-1": return "Alex";
+            case "player-2": return "Morgan";
+            case "player-3": return "Riley";
+            case "player-4": return "Jamie";
+            case "player": return "Alex";
+            case "player-(1)": return "Morgan";
+            case "player-(2)": return "Riley";
+            default:
+                return string.IsNullOrWhiteSpace(currentName) || currentName == "Player"
+                    ? "Adventurer"
+                    : currentName;
+        }
+    }
+
+    private static string GenerateFallbackEnemyName()
+    {
+        string[] prefixes = { "Ash", "Bog", "Cinder", "Dread", "Gloom", "Moss", "Rumble", "Shadow" };
+        string[] suffixes = { "fang", "maw", "scale", "spore", "stalker", "thorn", "whisker", "wing" };
+        return prefixes[Random.Range(0, prefixes.Length)] + suffixes[Random.Range(0, suffixes.Length)];
     }
 
     public string ProgressionId

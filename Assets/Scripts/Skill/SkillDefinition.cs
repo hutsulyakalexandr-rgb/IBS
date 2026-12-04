@@ -47,7 +47,13 @@ public class SkillDefinition : ScriptableObject
 
     public int LifeTime = 1; // In turns 0 for instantaneous skills, >= 1 for persistent/DoT
 
+    [Min(1)]
+    public int RepeatCount = 1; // Number of strikes to perform before the action ends
+
     public int Range = 1; // 1 for most melee attacks, > 1 for ranged attacks
+
+    public bool UnlimitedRange = false;
+    public bool FriendlyFire = false;
 
     [Header("Area")]
     public AreaShape AreaShape = AreaShape.Single;
@@ -100,8 +106,12 @@ public class SkillDefinition : ScriptableObject
         if (Targeting == SkillTargeting.AllyOrSelf && dx == 0 && dy == 0)
             return true;
 
-        // Diagonal movement counts as one tile.
-        return Mathf.Max(dx, dy) <= Range && (dx != 0 || dy != 0);
+        // Diagonal movement counts as one tile. Ranged enemy skills need room to aim,
+        // so they cannot target an enemy in an adjacent tile.
+        int distance = Mathf.Max(dx, dy);
+        int minimumRange = (Targeting == SkillTargeting.Enemy && Range > 1) || AreaShape == global::AreaShape.QueenLines ? 2 : 1;
+        bool isQueenLine = AreaShape != global::AreaShape.QueenLines || dx == 0 || dy == 0 || dx == dy;
+        return isQueenLine && distance >= minimumRange && (UnlimitedRange || distance <= Range);
     }
 
     public List<Vector2Int> GetAffectedCells(Vector2Int casterCell, Vector2Int targetCell, GridManager gridManager)

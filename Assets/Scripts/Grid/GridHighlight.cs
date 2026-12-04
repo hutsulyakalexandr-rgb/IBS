@@ -80,6 +80,8 @@ public class GridHighlight : MonoBehaviour
     private Character timelinePreviewCharacter;
     private bool lastTimelinePreviewState;
     private PathVisualizer activePathVisualizer;
+    private Character worldHoveredEnemy;
+    private HudController hudController;
 
     private bool isUsingSkill = false;
 
@@ -121,6 +123,7 @@ public class GridHighlight : MonoBehaviour
     private void Update()
     {
         SyncPlayerWithTurn();
+        UpdateWorldCharacterHover();
         if (reachableTileOverlay != null && player != null)
             reachableTileOverlay.Refresh();
         UpdateHighlight();
@@ -135,9 +138,6 @@ public class GridHighlight : MonoBehaviour
                 && !IsPointerOverButton())
                 SelectTile();
         }
-
-        if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
-            DeselectSkill();
 
         if (Keyboard.current != null)
         {
@@ -154,6 +154,65 @@ public class GridHighlight : MonoBehaviour
 
         if (Gamepad.current != null && Gamepad.current.buttonEast.wasPressedThisFrame)
             DeselectSkill();
+    }
+
+    private void UpdateWorldCharacterHover()
+    {
+        if (Mouse.current == null || mainCamera == null || IsPointerOverUI())
+        {
+            SetWorldHoveredEnemy(null);
+            return;
+        }
+
+        Ray ray = mainCamera.ScreenPointToRay(Mouse.current.position.ReadValue());
+        RaycastHit[] hits = Physics.RaycastAll(ray, 1000f);
+        System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+
+        Character hoveredCharacter = null;
+        foreach (RaycastHit hit in hits)
+        {
+            Character character = hit.collider.GetComponentInParent<Character>();
+            if (character != null)
+            {
+                hoveredCharacter = character;
+                break;
+            }
+        }
+
+        SetWorldHoveredEnemy(hoveredCharacter != null && hoveredCharacter.Team != Team.Player
+            ? hoveredCharacter
+            : null);
+    }
+
+    private bool IsPointerOverUI()
+    {
+        if (EventSystem.current == null || Mouse.current == null)
+            return false;
+
+        PointerEventData pointerEvent = new PointerEventData(EventSystem.current)
+        {
+            position = Mouse.current.position.ReadValue()
+        };
+        List<RaycastResult> results = new List<RaycastResult>();
+        EventSystem.current.RaycastAll(pointerEvent, results);
+        return results.Count > 0;
+    }
+
+    private void SetWorldHoveredEnemy(Character character)
+    {
+        if (worldHoveredEnemy == character)
+            return;
+
+        worldHoveredEnemy = character;
+        if (hudController == null)
+            hudController = FindAnyObjectByType<HudController>();
+        if (hudController == null)
+            return;
+
+        if (worldHoveredEnemy != null)
+            hudController.PreviewCharacter(worldHoveredEnemy);
+        else
+            hudController.ClearCharacterPreview();
     }
 
     private void SyncPlayerWithTurn()

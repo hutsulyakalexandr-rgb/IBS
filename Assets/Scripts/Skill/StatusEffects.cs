@@ -35,6 +35,7 @@ public class StatusEffects
     private readonly List<ActiveStatus> active = new List<ActiveStatus>();
 
     public IReadOnlyList<ActiveStatus> Active => active;
+    public bool HasCriticalCounter => active.Any(s => s.Definition.CounterOnCritical);
 
     public StatusEffects(Character owner)
     {

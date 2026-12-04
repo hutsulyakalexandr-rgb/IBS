@@ -14,6 +14,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PrefixData
   prefixFactorId: 1
   prefixes:
-  - 'Big '
-  - 'Medium '
-  - 'Small '
+  - Ash
+  - Bog
+  - Cinder
+  - Dread
+  - Gloom
+  - Moss
+  - Rumble
+  - Shadow

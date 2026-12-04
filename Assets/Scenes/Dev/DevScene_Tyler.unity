@@ -935,7 +935,7 @@ MonoBehaviour:
   portrait: {fileID: 0}
   baseSkills:
   - {fileID: 0}
-  - {fileID: 0}
+  - {fileID: 11400000, guid: 6c0c73c4cf35497eadbaae99bb72f5dc, type: 2}
   stolenSkill: {fileID: 0}
   currentHP: 35
   maxHP: 45
@@ -6111,7 +6111,7 @@ MonoBehaviour:
   portrait: {fileID: 0}
   baseSkills:
   - {fileID: 0}
-  - {fileID: 0}
+  - {fileID: 11400000, guid: cd1f8c6ef7e6493cb1d942ad2aa6f034, type: 2}
   stolenSkill: {fileID: 0}
   currentHP: 50
   maxHP: 100
@@ -8220,7 +8220,7 @@ MonoBehaviour:
   portrait: {fileID: 0}
   baseSkills:
   - {fileID: 0}
-  - {fileID: 0}
+  - {fileID: 11400000, guid: b4b0c2c48e62438fa2e8c9ba13d55f01, type: 2}
   stolenSkill: {fileID: 0}
   currentHP: 0
   maxHP: 10
@@ -10191,7 +10191,7 @@ MonoBehaviour:
   portrait: {fileID: 0}
   baseSkills:
   - {fileID: 0}
-  - {fileID: 0}
+  - {fileID: 11400000, guid: 3fce57f0905946e496327d67f240018d, type: 2}
   stolenSkill: {fileID: 0}
   currentHP: 100
   maxHP: 100
@@ -15693,7 +15693,7 @@ MonoBehaviour:
   portrait: {fileID: 0}
   baseSkills:
   - {fileID: 0}
-  - {fileID: 0}
+  - {fileID: 11400000, guid: 6c0c73c4cf35497eadbaae99bb72f5dc, type: 2}
   stolenSkill: {fileID: 0}
   currentHP: 35
   maxHP: 45

@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a56e351897e60c248ba5e92c60387a97, type: 3}
+  m_Name: Counter Stance
+  m_EditorClassIdentifier: Assembly-CSharp::SkillDefinition
+  Name: Counter Stance
+  Description: 'Take 50% less damage until your next turn. When struck, a critical roll with your first skill triggers a counterattack.'
+  Image: {fileID: 21300000, guid: a42b3b2bb82524b4c9e97aca1cb294fe, type: 3}
+  Targeting: 2
+  EffectPrefab: {fileID: 0}
+  AppliedStatus: {fileID: 11400000, guid: 99acbd6ed6eb4f8391be1c4a7302f054, type: 2}
+  MagnitudeMin: 0
+  MagnitudeMax: 0
+  CriticalChance: 0
+  CriticalMult: 1.5
+  CastTime: 0
+  LifeTime: 1
+  RepeatCount: 1
+  Range: 0
+  AreaShape: 0
+  AreaSize: 1

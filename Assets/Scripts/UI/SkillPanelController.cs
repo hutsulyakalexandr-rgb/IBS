@@ -11,6 +11,7 @@ public class SkillPanelController : MonoBehaviour
 
     private SkillSlotUI[] slots = null;
     private int lastSelectedSlot = -1;
+    private bool skillsAreSelectable = true;
 
     private void Awake()
     {
@@ -37,6 +38,14 @@ public class SkillPanelController : MonoBehaviour
         }
 
         int selectedSlot = gridHighlight.SelectedSkillSlot;
+        if (!skillsAreSelectable)
+        {
+            foreach (SkillSlotUI slot in slots)
+                slot.SetSelected(false);
+            lastSelectedSlot = -1;
+            return;
+        }
+
         if (selectedSlot == lastSelectedSlot)
         {
             return;
@@ -50,8 +59,9 @@ public class SkillPanelController : MonoBehaviour
         lastSelectedSlot = selectedSlot;
     }
 
-    public void Refresh(Character character)
+    public void Refresh(Character character, bool canSelectSkills = true)
     {
+        skillsAreSelectable = canSelectSkills;
         if (character == null)
         {
             Clear();
@@ -67,7 +77,7 @@ public class SkillPanelController : MonoBehaviour
 
             if (skill != null)
             {
-                slots[i].SetSkill(skill);
+                slots[i].SetSkill(skill, canSelectSkills);
             }
             else
             {

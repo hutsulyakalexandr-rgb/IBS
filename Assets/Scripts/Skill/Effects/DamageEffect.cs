@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 
 // Default skill effect for offensive skills: face the target cell, play the attack slide, and on impact
@@ -16,14 +17,19 @@ public class DamageEffect : SkillEffect
         Character caster = context.Caster;
 
         FaceTargetCell(context);
-        caster.DoAttack();
+        int repeatCount = Mathf.Max(1, context.Skill.RepeatCount);
+        for (int i = 0; i < repeatCount; i++)
+        {
+            if (caster.IsDefeated)
+                yield break;
 
-        yield return new WaitForSeconds(impactDelay);
+            caster.DoAttack();
+            yield return new WaitForSeconds(impactDelay);
+            yield return Strike(context);
 
-        Strike(context);
-
-        while (caster.Attacking)
-            yield return null;
+            while (caster.Attacking)
+                yield return null;
+        }
     }
 
     protected static void FaceTargetCell(SkillContext context)
@@ -35,7 +41,7 @@ public class DamageEffect : SkillEffect
     }
 
     // Applies the skill to every enemy in the area. No friendly fire; each target gets its own roll
-    protected static void Strike(SkillContext context)
+    protected static IEnumerator Strike(SkillContext context)
     {
         Character caster = context.Caster;
         SkillDefinition skill = context.Skill;
@@ -44,7 +50,7 @@ public class DamageEffect : SkillEffect
 
         foreach (Character target in context.GetAffectedCharacters())
         {
-            if (!caster.IsEnemy(target))
+            if (target == null || target.IsDefeated || (!skill.FriendlyFire && !caster.IsEnemy(target)))
                 continue;
 
             hitAnything = true;
@@ -57,6 +63,9 @@ public class DamageEffect : SkillEffect
                 target.TakeDamage(roll.Amount, caster);
 
                 Debug.Log($"[{caster.Name}]: Used {skill.Name} on {target.Name} for {roll.Amount} damage." + (roll.IsCritical ? " Critical hit!" : "") + (roll.Matchup != Matchup.Neutral ? $" ({roll.Matchup} matchup)" : ""));
+
+                if (!target.IsDefeated && target.Statuses.HasCriticalCounter)
+                    yield return TryCriticalCounter(context, caster, target);
             }
             else
             {
@@ -70,5 +79,42 @@ public class DamageEffect : SkillEffect
         // Spend "next X attacks" buffs once per attack, however many targets it hit
         if (hitAnything && dealsDamage)
             caster.Statuses.OnAttackMade();
+    }
+
+    private static IEnumerator TryCriticalCounter(SkillContext incomingContext, Character attacker, Character defender)
+    {
+        SkillDefinition counterSkill = defender.baseSkills != null && defender.baseSkills.Length > 0
+            ? defender.baseSkills[0]
+            : null;
+        if (counterSkill == null || attacker.IsDefeated)
+            yield break;
+
+        GridPlayer defenderGrid = defender.GetComponent<GridPlayer>();
+        GridPlayer attackerGrid = attacker.GetComponent<GridPlayer>();
+        if (defenderGrid == null || attackerGrid == null)
+            yield break;
+
+        Vector2Int defenderCell = defenderGrid.GridPosition;
+        Vector2Int attackerCell = attackerGrid.GridPosition;
+        SkillContext counterContext = new SkillContext(
+            counterSkill, defender, attackerCell, attacker,
+            new List<Vector2Int> { attackerCell }, incomingContext.GridManager);
+        CombatRoll counterRoll = CombatCalculator.RollDamage(counterContext, attacker);
+
+        // The first skill's critical chance and multiplier determine whether the stance counters.
+        if (!counterRoll.IsCritical)
+            yield break;
+
+        FaceTargetCell(new SkillContext(counterSkill, defender, attackerCell, attacker,
+            new List<Vector2Int> { attackerCell }, incomingContext.GridManager));
+        defender.DoAttack();
+        yield return new WaitForSeconds(0.2f);
+        attacker.Statuses.OnHitTaken();
+        attacker.TakeDamage(counterRoll.Amount, defender);
+        defender.Statuses.OnAttackMade();
+        Debug.Log($"[{defender.Name}]: Critical counter with {counterSkill.Name} against {attacker.Name} for {counterRoll.Amount} damage!");
+
+        while (defender.Attacking)
+            yield return null;
     }
 }
