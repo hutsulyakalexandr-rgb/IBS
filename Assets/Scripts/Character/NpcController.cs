@@ -9,7 +9,8 @@ public enum NpcTactic
     Melee,
     Archer,
     Hexer,
-    Wizard
+    Wizard,
+    Boss
 }
 
 public class NpcController : MonoBehaviour, ITurnActor
@@ -23,7 +24,10 @@ public class NpcController : MonoBehaviour, ITurnActor
     protected GridPlayer gridPlayer;
     private List<Vector2Int> pendingWizardCells;
     private Vector2Int pendingWizardAimCell;
+    private SkillDefinition pendingWizardSkill;
     private TileOverlay wizardTelegraphOverlay;
+
+    public bool IsBoss => tactic == NpcTactic.Boss;
 
     // Direct attacks use the first skill; tactical behaviors may use other slots too.
     protected SkillDefinition AttackSkill =>
@@ -67,7 +71,7 @@ public class NpcController : MonoBehaviour, ITurnActor
             yield break;
         }
 
-        if (tactic == NpcTactic.Wizard && pendingWizardCells != null)
+        if ((tactic == NpcTactic.Wizard || tactic == NpcTactic.Boss) && pendingWizardCells != null)
         {
             yield return ResolvePendingWizardArc();
             if (self.IsDefeated)
@@ -116,6 +120,12 @@ public class NpcController : MonoBehaviour, ITurnActor
         if (tactic == NpcTactic.Wizard)
         {
             yield return ThinkAsWizard(startTime);
+            yield break;
+        }
+
+        if (tactic == NpcTactic.Boss)
+        {
+            yield return ThinkAsBoss(startTime);
             yield break;
         }
 
@@ -311,7 +321,8 @@ public class NpcController : MonoBehaviour, ITurnActor
             yield break;
         }
 
-        if (FindBestWizardPosition(AttackSkill, out List<Vector2Int> path, out Vector2Int destination, out Vector2Int aimCell))
+        if (FindBestWizardPosition(AttackSkill, out List<Vector2Int> path, out Vector2Int destination,
+                out Vector2Int aimCell, out _, out _))
             yield return MoveAlongPath(path, destination);
 
         Character targetAtAim = gridPlayer.gridManager.GetCharacterAt(aimCell.x, aimCell.y);
@@ -319,7 +330,7 @@ public class NpcController : MonoBehaviour, ITurnActor
             AttackSkill.CanUseOn(self, aimCell, targetAtAim, gridPlayer.gridManager) &&
             gridPlayer.SpendActionPoint())
         {
-            BeginWizardTelegraph(aimCell, AttackSkill.GetAffectedCells(
+            BeginWizardTelegraph(AttackSkill, aimCell, AttackSkill.GetAffectedCells(
                 gridPlayer.GridPosition, aimCell, gridPlayer.gridManager));
             Debug.Log($"[{self.Name}]: Charged {AttackSkill.Name}; the marked line will erupt on the Wizard's next turn.");
         }
@@ -327,19 +338,207 @@ public class NpcController : MonoBehaviour, ITurnActor
         yield return FinishTacticalTurn(startTime);
     }
 
-    private bool FindBestWizardPosition(SkillDefinition skill, out List<Vector2Int> bestPath,
-        out Vector2Int bestDestination, out Vector2Int bestAimCell)
+    private IEnumerator ThinkAsBoss(float startTime)
+    {
+        SkillDefinition smashSkill = AttackSkill;
+        SkillDefinition queenArcSkill = self.baseSkills != null && self.baseSkills.Length > 1
+            ? self.baseSkills[1]
+            : null;
+        Character nearestPlayer = FindNearestPlayer();
+        if (nearestPlayer == null)
+        {
+            EndMyTurn();
+            yield break;
+        }
+
+        List<Vector2Int> smashPath = null;
+        Vector2Int smashDestination = gridPlayer.GridPosition;
+        Vector2Int smashAimCell = gridPlayer.GridPosition;
+        int smashPlayerHits = 0;
+        bool canSmash = smashSkill != null && FindBestBossSmashPosition(smashSkill,
+            out smashPath, out smashDestination, out smashAimCell, out smashPlayerHits);
+
+        List<Vector2Int> arcPath = null;
+        Vector2Int arcDestination = gridPlayer.GridPosition;
+        Vector2Int arcAimCell = gridPlayer.GridPosition;
+        int arcPlayerHits = 0;
+        int arcFriendlyHits = int.MaxValue;
+        bool canUseQueenArc = queenArcSkill != null && FindBestWizardPosition(queenArcSkill,
+            out arcPath, out arcDestination, out arcAimCell, out arcPlayerHits, out arcFriendlyHits);
+
+        // The delayed arc is worth the warning it gives the players when it can
+        // threaten a group without catching the boss's own team in the line.
+        bool useQueenArc = canUseQueenArc &&
+            ((!canSmash && arcPlayerHits > arcFriendlyHits) ||
+             (arcFriendlyHits == 0 && arcPlayerHits >= 2 && arcPlayerHits > smashPlayerHits));
+
+        if (useQueenArc)
+        {
+            yield return MoveAlongPath(arcPath, arcDestination);
+
+            Character targetAtAim = gridPlayer.gridManager.GetCharacterAt(arcAimCell.x, arcAimCell.y);
+            if (queenArcSkill.IsInRange(gridPlayer, arcAimCell) &&
+                queenArcSkill.CanUseOn(self, arcAimCell, targetAtAim, gridPlayer.gridManager) &&
+                gridPlayer.SpendActionPoint())
+            {
+                BeginWizardTelegraph(queenArcSkill, arcAimCell, queenArcSkill.GetAffectedCells(
+                    gridPlayer.GridPosition, arcAimCell, gridPlayer.gridManager));
+                Debug.Log($"[{self.Name}]: Charged {queenArcSkill.Name}; the marked line will erupt on the Boss's next turn.");
+            }
+        }
+        else if (canSmash)
+        {
+            yield return MoveAlongPath(smashPath, smashDestination);
+            Character target = gridPlayer.gridManager.GetCharacterAt(smashAimCell.x, smashAimCell.y);
+            if (target != null)
+                yield return AttackTarget(target, smashSkill);
+        }
+        else
+        {
+            if (FindBestBossApproach(nearestPlayer, out List<Vector2Int> approachPath, out Vector2Int approachDestination))
+                yield return MoveAlongPath(approachPath, approachDestination);
+
+            GridPlayer targetGrid = nearestPlayer.GetComponent<GridPlayer>();
+            if (smashSkill != null && targetGrid != null && smashSkill.IsInRange(gridPlayer, targetGrid.GridPosition))
+                yield return AttackTarget(nearestPlayer, smashSkill);
+        }
+
+        yield return FinishTacticalTurn(startTime);
+    }
+
+    private bool FindBestBossSmashPosition(SkillDefinition skill, out List<Vector2Int> bestPath,
+        out Vector2Int bestDestination, out Vector2Int bestAimCell, out int bestPlayerHits)
     {
         bestPath = null;
         bestDestination = gridPlayer.GridPosition;
         bestAimCell = gridPlayer.GridPosition;
+        bestPlayerHits = 0;
+        if (gridPlayer.gridManager == null)
+            return false;
+
+        Character[] players = FindObjectsByType<Character>()
+            .Where(character => character.Team == Team.Player && !character.IsDefeated)
+            .ToArray();
+        Vector2Int start = gridPlayer.GridPosition;
+        Pathfinder pathfinder = new Pathfinder(gridPlayer.gridManager);
+        int bestPathLength = int.MaxValue;
+        int minimumRange = skill.Range > 1 && skill.Targeting == SkillTargeting.Enemy ? 2 : 1;
+
+        for (int x = 0; x < gridPlayer.gridManager.width; x++)
+        {
+            for (int y = 0; y < gridPlayer.gridManager.height; y++)
+            {
+                Vector2Int candidate = new Vector2Int(x, y);
+                if (!gridPlayer.gridManager.IsWalkable(x, y) ||
+                    gridPlayer.gridManager.IsOccupied(x, y, self))
+                    continue;
+
+                List<Vector2Int> candidatePath = candidate == start
+                    ? new List<Vector2Int>()
+                    : pathfinder.FindPath(start, candidate, self);
+                if ((candidate != start && candidatePath.Count == 0) ||
+                    candidatePath.Count > gridPlayer.MovementPoints)
+                    continue;
+
+                foreach (Character player in players)
+                {
+                    GridPlayer playerGrid = player.GetComponent<GridPlayer>();
+                    if (playerGrid == null)
+                        continue;
+
+                    Vector2Int targetCell = playerGrid.GridPosition;
+                    int distance = SkillArea.ChebyshevDistance(candidate, targetCell);
+                    if (distance < minimumRange || (!skill.UnlimitedRange && distance > skill.Range))
+                        continue;
+                    if (!skill.CanUseOn(self, targetCell, player, gridPlayer.gridManager))
+                        continue;
+
+                    List<Vector2Int> affectedCells = skill.GetAffectedCells(candidate, targetCell, gridPlayer.gridManager);
+                    int hits = players.Count(other =>
+                    {
+                        GridPlayer otherGrid = other.GetComponent<GridPlayer>();
+                        return otherGrid != null && affectedCells.Contains(otherGrid.GridPosition);
+                    });
+
+                    bool isBetter = hits > bestPlayerHits ||
+                        (hits == bestPlayerHits && hits > 0 && candidatePath.Count < bestPathLength);
+                    if (!isBetter)
+                        continue;
+
+                    bestPath = candidatePath;
+                    bestDestination = candidate;
+                    bestAimCell = targetCell;
+                    bestPlayerHits = hits;
+                    bestPathLength = candidatePath.Count;
+                }
+            }
+        }
+
+        return bestPath != null && bestPlayerHits > 0;
+    }
+
+    private bool FindBestBossApproach(Character target, out List<Vector2Int> bestPath, out Vector2Int bestDestination)
+    {
+        bestPath = null;
+        bestDestination = gridPlayer.GridPosition;
+        GridPlayer targetGrid = target != null ? target.GetComponent<GridPlayer>() : null;
+        if (targetGrid == null || gridPlayer.gridManager == null)
+            return false;
+
+        Vector2Int start = gridPlayer.GridPosition;
+        Pathfinder pathfinder = new Pathfinder(gridPlayer.gridManager);
+        int bestDistance = int.MaxValue;
+        int bestPathLength = int.MaxValue;
+
+        for (int x = 0; x < gridPlayer.gridManager.width; x++)
+        {
+            for (int y = 0; y < gridPlayer.gridManager.height; y++)
+            {
+                Vector2Int candidate = new Vector2Int(x, y);
+                if (!gridPlayer.gridManager.IsWalkable(x, y) ||
+                    gridPlayer.gridManager.IsOccupied(x, y, self))
+                    continue;
+
+                List<Vector2Int> candidatePath = candidate == start
+                    ? new List<Vector2Int>()
+                    : pathfinder.FindPath(start, candidate, self);
+                if ((candidate != start && candidatePath.Count == 0) ||
+                    candidatePath.Count > gridPlayer.MovementPoints)
+                    continue;
+
+                int distance = SkillArea.ChebyshevDistance(candidate, targetGrid.GridPosition);
+                if (distance == 0)
+                    continue;
+
+                if (distance < bestDistance || (distance == bestDistance && candidatePath.Count < bestPathLength))
+                {
+                    bestDistance = distance;
+                    bestPathLength = candidatePath.Count;
+                    bestPath = candidatePath;
+                    bestDestination = candidate;
+                }
+            }
+        }
+
+        return bestPath != null;
+    }
+
+    private bool FindBestWizardPosition(SkillDefinition skill, out List<Vector2Int> bestPath,
+        out Vector2Int bestDestination, out Vector2Int bestAimCell,
+        out int bestPlayerHits, out int bestFriendlyHits)
+    {
+        bestPath = null;
+        bestDestination = gridPlayer.GridPosition;
+        bestAimCell = gridPlayer.GridPosition;
+        bestPlayerHits = 0;
+        bestFriendlyHits = 0;
         if (gridPlayer.gridManager == null)
             return false;
 
         Vector2Int start = gridPlayer.GridPosition;
         Pathfinder pathfinder = new Pathfinder(gridPlayer.gridManager);
-        int bestFriendlyHits = int.MaxValue;
-        int bestPlayerHits = -1;
+        int lowestFriendlyHits = int.MaxValue;
+        int highestPlayerHits = -1;
         int bestPathLength = int.MaxValue;
 
         for (int x = 0; x < gridPlayer.gridManager.width; x++)
@@ -363,12 +562,14 @@ public class NpcController : MonoBehaviour, ITurnActor
                         out int playerHits, out int friendlyHits))
                     continue;
 
-                bool isBetter = friendlyHits < bestFriendlyHits ||
-                    (friendlyHits == bestFriendlyHits && playerHits > bestPlayerHits) ||
-                    (friendlyHits == bestFriendlyHits && playerHits == bestPlayerHits && candidatePath.Count < bestPathLength);
+                bool isBetter = friendlyHits < lowestFriendlyHits ||
+                    (friendlyHits == lowestFriendlyHits && playerHits > highestPlayerHits) ||
+                    (friendlyHits == lowestFriendlyHits && playerHits == highestPlayerHits && candidatePath.Count < bestPathLength);
                 if (!isBetter)
                     continue;
 
+                lowestFriendlyHits = friendlyHits;
+                highestPlayerHits = playerHits;
                 bestFriendlyHits = friendlyHits;
                 bestPlayerHits = playerHits;
                 bestPathLength = candidatePath.Count;
@@ -441,9 +642,10 @@ public class NpcController : MonoBehaviour, ITurnActor
         return playerHits > 0;
     }
 
-    private void BeginWizardTelegraph(Vector2Int aimCell, List<Vector2Int> cells)
+    private void BeginWizardTelegraph(SkillDefinition skill, Vector2Int aimCell, List<Vector2Int> cells)
     {
         ClearPendingTelegraph();
+        pendingWizardSkill = skill;
         pendingWizardAimCell = aimCell;
         pendingWizardCells = new List<Vector2Int>(cells);
         wizardTelegraphOverlay = TileOverlay.Create("Wizard Attack Telegraph", gridPlayer.gridManager);
@@ -456,14 +658,15 @@ public class NpcController : MonoBehaviour, ITurnActor
     {
         List<Vector2Int> cells = pendingWizardCells;
         Vector2Int aimCell = pendingWizardAimCell;
+        SkillDefinition skill = pendingWizardSkill;
         ClearPendingTelegraph();
 
-        if (AttackSkill == null || cells == null || cells.Count == 0 || gridPlayer.gridManager == null)
+        if (skill == null || cells == null || cells.Count == 0 || gridPlayer.gridManager == null)
             yield break;
 
         DamageEffect damageEffect = gameObject.AddComponent<DamageEffect>();
         SkillContext context = new SkillContext(
-            AttackSkill,
+            skill,
             self,
             aimCell,
             gridPlayer.gridManager.GetCharacterAt(aimCell.x, aimCell.y),
@@ -476,6 +679,7 @@ public class NpcController : MonoBehaviour, ITurnActor
     private void ClearPendingTelegraph()
     {
         pendingWizardCells = null;
+        pendingWizardSkill = null;
         if (wizardTelegraphOverlay != null)
             Destroy(wizardTelegraphOverlay.gameObject);
         wizardTelegraphOverlay = null;

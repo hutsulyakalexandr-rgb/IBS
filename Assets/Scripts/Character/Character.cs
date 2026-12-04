@@ -81,6 +81,9 @@ public class Character : MonoBehaviour
     [SerializeField]
     private int maxHP = 10;
 
+    [SerializeField]
+    private bool isBoss;
+
     private void Awake()
     {
         Controller = GetComponent<ITurnActor>();
@@ -104,6 +107,13 @@ public class Character : MonoBehaviour
 
         if (Team == Team.Npc)
         {
+            if (isBoss)
+            {
+                if (string.IsNullOrWhiteSpace(Name))
+                    Name = "Boss";
+                return;
+            }
+
             NameGenerator generator = NameGenerator.Instance;
             Name = generator != null ? generator.GenerateEnemyName() : GenerateFallbackEnemyName();
         }
