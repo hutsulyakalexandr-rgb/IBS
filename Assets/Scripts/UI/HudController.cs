@@ -46,4 +46,15 @@ public class HudController : MonoBehaviour
     {
         infoPanelController.Refresh(turnManager.CurrentTurnCharacter);
     }
+
+    public void PreviewCharacter(Character character)
+    {
+        if (character != null)
+            infoPanelController.PreviewCharacter(character);
+    }
+
+    public void ClearCharacterPreview()
+    {
+        infoPanelController.ClearCharacterPreview();
+    }
 }

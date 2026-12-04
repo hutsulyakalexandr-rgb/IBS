@@ -122,6 +122,10 @@ public class TimelineIconUI : MonoBehaviour, IPointerEnterHandler, IPointerExitH
         UpdateTooltipText();
         tooltipRoot.SetActive(true);
 
+        HudController hud = FindAnyObjectByType<HudController>();
+        if (hud != null && Character != null && Character.Team != Team.Player)
+            hud.PreviewCharacter(Character);
+
         // Signal parent to expand cluster if overlapping
         parentController.OnIconHoverStateChanged(this, true);
     }
@@ -130,6 +134,11 @@ public class TimelineIconUI : MonoBehaviour, IPointerEnterHandler, IPointerExitH
     {
         isHovered = false;
         tooltipRoot.SetActive(false);
+
+        HudController hud = FindAnyObjectByType<HudController>();
+        if (hud != null)
+            hud.ClearCharacterPreview();
+
         parentController.OnIconHoverStateChanged(this, false);
     }
 

@@ -23,7 +23,7 @@ public class SkillSlotUI : MonoBehaviour
         SetSelected(false);
     }
 
-    public void SetSkill(SkillDefinition skill)
+    public void SetSkill(SkillDefinition skill, bool canSelect = true)
     {
         if (skill == null)
         {
@@ -34,7 +34,7 @@ public class SkillSlotUI : MonoBehaviour
         Skill = skill;
         skillImage.sprite = skill.Image;
         descriptionText.text = skill.GetFormattedDescription();
-        button.interactable = true;
+        button.interactable = canSelect;
     }
 
     // Empty slots can't be clicked. The message explains why the slot is empty, if it needs explaining
