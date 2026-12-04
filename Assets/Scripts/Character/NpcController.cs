@@ -15,10 +15,15 @@ public enum NpcTactic
 public class NpcController : MonoBehaviour, ITurnActor
 {
     [SerializeField] private NpcTactic tactic = NpcTactic.Melee;
+    private const float TelegraphTileHeight = 0.065f;
+    private static readonly Color WizardTelegraphColor = new Color(1f, 0.12f, 0.08f, 0.78f);
 
     protected Character self;
     protected TurnManager turnManager;
     protected GridPlayer gridPlayer;
+    private List<Vector2Int> pendingWizardCells;
+    private Vector2Int pendingWizardAimCell;
+    private TileOverlay wizardTelegraphOverlay;
 
     // Direct attacks use the first skill; tactical behaviors may use other slots too.
     protected SkillDefinition AttackSkill =>
@@ -60,6 +65,16 @@ public class NpcController : MonoBehaviour, ITurnActor
         {
             Debug.LogWarning("[NpcController]: Missing TurnManager or Character.");
             yield break;
+        }
+
+        if (tactic == NpcTactic.Wizard && pendingWizardCells != null)
+        {
+            yield return ResolvePendingWizardArc();
+            if (self.IsDefeated)
+            {
+                EndMyTurn();
+                yield break;
+            }
         }
 
         // Refill movement points at the start of the NPC's turn.
@@ -301,9 +316,12 @@ public class NpcController : MonoBehaviour, ITurnActor
 
         Character targetAtAim = gridPlayer.gridManager.GetCharacterAt(aimCell.x, aimCell.y);
         if (AttackSkill.IsInRange(gridPlayer, aimCell) &&
-            AttackSkill.CanUseOn(self, aimCell, targetAtAim, gridPlayer.gridManager))
+            AttackSkill.CanUseOn(self, aimCell, targetAtAim, gridPlayer.gridManager) &&
+            gridPlayer.SpendActionPoint())
         {
-            yield return AttackAtCell(AttackSkill, aimCell, targetAtAim);
+            BeginWizardTelegraph(aimCell, AttackSkill.GetAffectedCells(
+                gridPlayer.GridPosition, aimCell, gridPlayer.gridManager));
+            Debug.Log($"[{self.Name}]: Charged {AttackSkill.Name}; the marked line will erupt on the Wizard's next turn.");
         }
 
         yield return FinishTacticalTurn(startTime);
@@ -421,6 +439,51 @@ public class NpcController : MonoBehaviour, ITurnActor
         }
 
         return playerHits > 0;
+    }
+
+    private void BeginWizardTelegraph(Vector2Int aimCell, List<Vector2Int> cells)
+    {
+        ClearPendingTelegraph();
+        pendingWizardAimCell = aimCell;
+        pendingWizardCells = new List<Vector2Int>(cells);
+        wizardTelegraphOverlay = TileOverlay.Create("Wizard Attack Telegraph", gridPlayer.gridManager);
+        wizardTelegraphOverlay.heightOffset = TelegraphTileHeight;
+        wizardTelegraphOverlay.AddTiles(pendingWizardCells, WizardTelegraphColor);
+        wizardTelegraphOverlay.Apply();
+    }
+
+    private IEnumerator ResolvePendingWizardArc()
+    {
+        List<Vector2Int> cells = pendingWizardCells;
+        Vector2Int aimCell = pendingWizardAimCell;
+        ClearPendingTelegraph();
+
+        if (AttackSkill == null || cells == null || cells.Count == 0 || gridPlayer.gridManager == null)
+            yield break;
+
+        DamageEffect damageEffect = gameObject.AddComponent<DamageEffect>();
+        SkillContext context = new SkillContext(
+            AttackSkill,
+            self,
+            aimCell,
+            gridPlayer.gridManager.GetCharacterAt(aimCell.x, aimCell.y),
+            cells,
+            gridPlayer.gridManager);
+        yield return damageEffect.Run(context);
+        Destroy(damageEffect);
+    }
+
+    private void ClearPendingTelegraph()
+    {
+        pendingWizardCells = null;
+        if (wizardTelegraphOverlay != null)
+            Destroy(wizardTelegraphOverlay.gameObject);
+        wizardTelegraphOverlay = null;
+    }
+
+    private void OnDisable()
+    {
+        ClearPendingTelegraph();
     }
 
     private bool FindBestRangedPosition(Character target, SkillDefinition skill, bool preferCover,
