@@ -103,8 +103,11 @@ public class SkillDefinition : ScriptableObject
         if (Targeting == SkillTargeting.AllyOrSelf && dx == 0 && dy == 0)
             return true;
 
-        // Diagonal movement counts as one tile.
-        return Mathf.Max(dx, dy) <= Range && (dx != 0 || dy != 0);
+        // Diagonal movement counts as one tile. Ranged enemy skills need room to aim,
+        // so they cannot target an enemy in an adjacent tile.
+        int distance = Mathf.Max(dx, dy);
+        int minimumRange = Targeting == SkillTargeting.Enemy && Range > 1 ? 2 : 1;
+        return distance >= minimumRange && distance <= Range;
     }
 
     public List<Vector2Int> GetAffectedCells(Vector2Int casterCell, Vector2Int targetCell, GridManager gridManager)
