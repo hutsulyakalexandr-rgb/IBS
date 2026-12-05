@@ -6,3 +6,10 @@ Caden Medlin | Camera movement, zoom, and controls; grid highlight overlay and r
 Alexandr Hutsulyak | Grid movement and pathfinding; player turns and enemy AI; skill interaction and skill stealing; movement undo and double actions; level progression and main menu; combat rules.
 
 # Assets
+Interface borders/buttons provided by Kenney (https://kenney.nl/assets).
+Timeline split bar graphic provided by Kenney (https://kenney.nl/assets).
+Audio provided by Kenney (https://kenney.nl/assets).
+Ranger model with idle and death animation provided by Mixamo (https://www.mixamo.com).
+Camera control icons provided by fontawesome (https://fontawesome.com).
+Cinzel font provided by Google Fonts (https://fonts.google.com).
+Checkerboard bump map from Google Images.
