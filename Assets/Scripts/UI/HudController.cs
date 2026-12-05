@@ -18,6 +18,8 @@ public class HudController : MonoBehaviour
 
     void Awake()
     {
+        CacheReferences();
+
         if (gameOverDialog == null)
             gameOverDialog = GetComponentInChildren<GameOverDialog>(true);
 
@@ -29,10 +31,7 @@ public class HudController : MonoBehaviour
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
-        if (turnManager == null)
-        {
-            turnManager = GameObject.Find("Game Manager").GetComponent<TurnManager>();
-        }
+        CacheReferences();
 
         if (turnManager == null)
         {
@@ -40,9 +39,20 @@ public class HudController : MonoBehaviour
         }
 
         if (infoPanelController == null)
+            Debug.LogError("HudController: Could not find an InfoPanelController in the HUD.");
+    }
+
+    private void CacheReferences()
+    {
+        if (turnManager == null)
         {
-            infoPanelController = GetComponentInChildren<InfoPanelController>();
+            GameObject gameManager = GameObject.Find("Game Manager");
+            if (gameManager != null)
+                turnManager = gameManager.GetComponent<TurnManager>();
         }
+
+        if (infoPanelController == null)
+            infoPanelController = GetComponentInChildren<InfoPanelController>(true);
     }
 
     private void Update()
@@ -71,6 +81,13 @@ public class HudController : MonoBehaviour
 
     public void Refresh()
     {
+        CacheReferences();
+        if (turnManager == null || infoPanelController == null)
+        {
+            Debug.LogError("HudController: Cannot refresh the turn UI because its references are missing.");
+            return;
+        }
+
         infoPanelController.Refresh(turnManager.CurrentTurnCharacter);
     }
 
